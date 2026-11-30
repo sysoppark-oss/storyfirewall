@@ -1,0 +1,2 @@
+probe: name=\\.\pipe\story-firewall-60c000ef2a384f539e50d1b2e44928a4 valid=true server_pid=6700 session=0 image_query=denied(open Access is denied. (os error 5))
+probe: hello ok
