@@ -1,21 +1,21 @@
 {
-  "window_from": 134384657535450000,
-  "window_to": 134384658296520000,
+  "window_from": 134404734349820000,
+  "window_to": 134404735115420000,
   "tolerance_ms": 2000,
   "categories": {
     "dns(22)": {
-      "sysmon": 64,
-      "matched": 64,
+      "sysmon": 55,
+      "matched": 55,
       "missed": 0,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
       "miss_rate_pct": 0.0,
-      "ours_only": 21,
+      "ours_only": 6,
       "missed_examples": []
     },
     "network_in(3)": {
-      "sysmon": 7,
-      "matched": 7,
+      "sysmon": 5,
+      "matched": 5,
       "missed": 0,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
@@ -24,18 +24,20 @@
       "missed_examples": []
     },
     "network_out(3)": {
-      "sysmon": 115,
-      "matched": 115,
-      "missed": 0,
+      "sysmon": 95,
+      "matched": 94,
+      "missed": 1,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
-      "miss_rate_pct": 0.0,
-      "ours_only": 10,
-      "missed_examples": []
+      "miss_rate_pct": 1.0526315789473684,
+      "ours_only": 1,
+      "missed_examples": [
+        "2026-11-30 00:50:44.264Z Net { pid: 2040, proto: \"udp\", dir: \"out\", addr: \"168.63.129.16\", port: 53 } img=C:\\Windows\\System32\\svchost.exe"
+      ]
     },
     "process_start(1)": {
-      "sysmon": 72,
-      "matched": 72,
+      "sysmon": 51,
+      "matched": 51,
       "missed": 0,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
@@ -44,8 +46,8 @@
       "missed_examples": []
     },
     "process_stop(5)": {
-      "sysmon": 69,
-      "matched": 69,
+      "sysmon": 52,
+      "matched": 52,
       "missed": 0,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
