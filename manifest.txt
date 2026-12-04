@@ -1,0 +1,5 @@
+country_month=2026-12
+asn_month=2026-12
+dbip-country-lite.mmdb sha256=83d74f5ddede7aa8a842e4025318f5428e06db969593a9210b92c80b17c09c1d
+dbip-asn-lite.mmdb sha256=c9d3c3f57a9dc394e754094f5ff8d596857066efd4a5a862afe817bc97b98f66
+source=DB-IP.com IP to Country Lite / IP to ASN Lite, CC BY 4.0, https://db-ip.com
