@@ -1,0 +1,38 @@
+{
+  "75510": {
+    "name": "poc",
+    "action": "block",
+    "direction": "out",
+    "app_path": "C:\\Windows\\System32\\curl.exe",
+    "remote_v4": [],
+    "remote_v6": [],
+    "remote_ports": [],
+    "local_ports": [],
+    "protocols": [],
+    "weight": null
+  },
+  "75512": {
+    "name": "poc",
+    "action": "block",
+    "direction": "out",
+    "app_path": "C:\\Windows\\System32\\curl.exe",
+    "remote_v4": [],
+    "remote_v6": [],
+    "remote_ports": [],
+    "local_ports": [],
+    "protocols": [],
+    "weight": null
+  },
+  "75513": {
+    "name": "poc",
+    "action": "block",
+    "direction": "out",
+    "app_path": "C:\\Windows\\System32\\curl.exe",
+    "remote_v4": [],
+    "remote_v6": [],
+    "remote_ports": [],
+    "local_ports": [],
+    "protocols": [],
+    "weight": null
+  }
+}
