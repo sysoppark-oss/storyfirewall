@@ -1,6 +1,6 @@
-interface=Ethernet 3 local=10.1.0.11
+interface=Ethernet 3 local=10.1.0.107
 PASS before: curl reaches 1.1.1.1
-curl: (7) Failed to connect to 1.1.1.1:443 after 0 ms: Could not connect to server
+curl: (7) Failed to connect to 1.1.1.1:443 after 9 ms: Could not connect to server
 PASS interface+local address block stops curl
 PASS after delete: curl reaches again
 PASS other local address: not blocked
