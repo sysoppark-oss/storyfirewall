@@ -1,0 +1,11 @@
+B2 누락률 — 구간 2026-12-07 00:41:21.519Z ~ 2026-12-07 00:42:37.789Z (허용치 10000ms)
+sysmon_lines=296 sysmon_bad=0 sysmon_keyed=294 ours_keyed=389 sysmon_etw_offset_ms=0
+category               sysmon  matched   missed     miss%  ours_only  by_offset  boundary
+dns(22)                    54       54        0     0.00%          0          0         0
+network_in(3)               5        5        0     0.00%          0          0         0
+network_out(3)             88       85        3     3.41%          1          0         0
+process_start(1)           47       47        0     0.00%          0          0         0
+process_stop(5)            49       49        0     0.00%          0          0         0
+missed[network_out(3)] 2026-12-07 00:41:26.686Z Net { pid: 1928, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-07 00:41:26.686Z Net { pid: 1928, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-07 00:41:26.686Z Net { pid: 1928, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe

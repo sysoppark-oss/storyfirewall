@@ -1,0 +1,11 @@
+﻿b2 run 20261207-004027
+commit=dba7600
+os=Microsoft Windows Server 2022 Datacenter build=20348
+ram_gb=16 free_gb=13.5
+cpu=INTEL(R) XEON(R) PLATINUM 8573C
+sysmon=15.22
+seconds=90 scenario=True
+window_utc=2026-12-07 00:41:21.519 .. 2026-12-07 00:42:37.789
+sysmon_events_exported=296
+collector_exit=0
+mem_free_mb_start=13808 mem_free_mb_end=13874 collector_ws_max_mb=33 product_svc_ws_mb=-
