@@ -1,0 +1,11 @@
+﻿b2 run 20261214-081738
+commit=dba7600
+os=Microsoft Windows Server 2025 Datacenter build=26100
+ram_gb=16 free_gb=13.1
+cpu=AMD EPYC 7763 64-Core Processor                
+sysmon=15.30.0.0
+seconds=90 scenario=True
+window_utc=2026-12-14 08:18:35.209 .. 2026-12-14 08:19:51.464
+sysmon_events_exported=471
+collector_exit=0
+mem_free_mb_start=13579 mem_free_mb_end=13442 collector_ws_max_mb=38 product_svc_ws_mb=-
