@@ -1,0 +1,19 @@
+B2 누락률 — 구간 2026-12-14 08:19:00.563Z ~ 2026-12-14 08:20:16.502Z (허용치 10000ms)
+sysmon_lines=296 sysmon_bad=0 sysmon_keyed=294 ours_keyed=390 sysmon_etw_offset_ms=0
+category               sysmon  matched   missed     miss%  ours_only  by_offset  boundary
+dns(22)                    54       54        0     0.00%          0          0         0
+network_in(3)               5        5        0     0.00%          0          0         0
+network_out(3)             95       84       11    11.58%          1          0         0
+process_start(1)           47       47        0     0.00%          0          0         0
+process_stop(5)            49       49        0     0.00%          0          0         0
+missed[network_out(3)] 2026-12-14 08:20:07.654Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:10.972Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:10.185Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:06.896Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:06.896Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:06.896Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:05.960Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:05.672Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:05.476Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:05.356Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-14 08:19:03.085Z Net { pid: 1852, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
