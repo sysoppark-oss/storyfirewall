@@ -1,0 +1,12 @@
+1797236682 service: running
+1797236682 squat: fixed pipe name held by pid=2124 image=Some("D:\\a\\storyfirewall\\storyfirewall\\target\\release\\svc-poc.exe") session=Some(2)
+1797236682 pipe: published \\.\pipe\story-firewall-d617fb804d4a48b6935e9c01391975e6
+pipe: connection 1 closed: closed
+pipe: connection 2 closed: closed
+1797236806 event: TimeChanged
+1797236806 event: TimeChanged
+1797236688 event: TimeChanged
+1797236688 event: TimeChanged
+1797236690 event: Stop
+1797236690 pipe: unpublished
+1797236690 service: stopped
