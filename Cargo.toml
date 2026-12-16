@@ -2,6 +2,8 @@
 [workspace]
 resolver = "2"
 members = ["crates/decoy", "crates/rack", "crates/report", "crates/graph", "crates/story", "crates/collector", "crates/policy", "crates/dsl", "crates/judge", "crates/engine", "crates/api", "crates/svc", "crates/b2", "crates/geo", "crates/board"]
+# poc 는 각자 잠금 파일로 따로 빌드한다(작업공간 밖). 넣지 않으면 cargo 가 "believes it's in a workspace" 로 멈춘다
+exclude = ["poc/poc1b-etw"]
 
 [workspace.package]
 edition = "2021"

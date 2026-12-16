@@ -7,6 +7,8 @@ on:
     paths:
       - "poc/poc1b-etw/**"
       - ".github/workflows/poc1b-windows.yml"
+      # 루트 작업공간 설정(exclude)이 바뀌면 이 PoC 빌드도 다시 본다(2026-12-16, 11-06부터 실패하던 원인)
+      - "Cargo.toml"
   workflow_dispatch:
 
 permissions:
