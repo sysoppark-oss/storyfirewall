@@ -1,0 +1,92 @@
+PoC 1-b — ETW 수집기 (20초 수집)
+PROC_START  ts=134418981262039961 pid=10128 ppid=1856 image=\Device\HarddiskVolume3\Windows\System32\curl.exe
+DNS         ts=134418981262647981 id=3006 pid=10128 name=www.rust-lang.org type=28 results=-
+DNS         ts=134418981262647997 id=3006 pid=10128 name=www.rust-lang.org type=1 results=-
+UDP_SEND    ts=134418981262677064 id=42 pid=2000 saddr=10.1.0.79 sport=50432 daddr=168.63.129.16 dport=53 size=35
+UDP_SEND    ts=134418981262677066 id=42 pid=2000 saddr=10.1.0.79 sport=55421 daddr=168.63.129.16 dport=53 size=35
+DNS         ts=134418981262677845 id=3020 pid=10128 name=www.rust-lang.org type=1 results=
+DNS         ts=134418981262678242 id=3020 pid=10128 name=www.rust-lang.org type=28 results=
+DNS         ts=134418981262856127 id=3020 pid=10128 name=www.rust-lang.org type=1 results=type: 5 rust-lang.github.io;185.199.108.153;185.199.109.153;185.199.110.153;185.199.111.153;
+DNS         ts=134418981262857705 id=3008 pid=10128 name=www.rust-lang.org type=1 results=type: 5 rust-lang.github.io;185.199.108.153;185.199.109.153;185.199.110.153;185.199.111.153;
+TCP_CONNECT ts=134418981263224332 id=12 pid=10128 saddr=10.1.0.79 sport=59160 daddr=185.199.108.153 dport=443 size=0
+DNS         ts=134418981263397429 id=3006 pid=960 name=x1.c.lencr.org type=28 results=-
+DNS         ts=134418981263397429 id=3006 pid=960 name=x1.c.lencr.org type=1 results=-
+DNS         ts=134418981263397466 id=3008 pid=960 name=x1.c.lencr.org type=1 results=
+UDP_SEND    ts=134418981263399172 id=42 pid=2000 saddr=10.1.0.79 sport=64206 daddr=168.63.129.16 dport=53 size=32
+DNS         ts=134418981263399828 id=3020 pid=960 name=x1.c.lencr.org type=1 results=
+DNS         ts=134418981263603728 id=3020 pid=10128 name=www.rust-lang.org type=28 results=type: 5 rust-lang.github.io;2606:50c0:8000::153;2606:50c0:8003::153;2606:50c0:8002::153;2606:50c0:8001::153;
+DNS         ts=134418981263604807 id=3008 pid=10128 name=www.rust-lang.org type=28 results=type: 5 rust-lang.github.io;2606:50c0:8000::153;2606:50c0:8003::153;2606:50c0:8002::153;2606:50c0:8001::153;
+DNS         ts=134418981263607539 id=3020 pid=960 name=x1.c.lencr.org type=1 results=type: 5 crl.root-x1.letsencrypt.org.edgekey.net;type: 5 e8652.dscx.akamaiedge.net;23.39.185.129;
+DNS         ts=134418981263608257 id=3008 pid=960 name=x1.c.lencr.org type=28 results=type: 5 crl.root-x1.letsencrypt.org.edgekey.net;type: 5 e8652.dscx.akamaiedge.net;::ffff:23.39.185.129;
+TCP_CONNECT ts=134418981263668728 id=12 pid=960 saddr=10.1.0.79 sport=59161 daddr=23.39.185.129 dport=80 size=0
+DNS         ts=134418981263778512 id=3006 pid=960 name=yr.c.lencr.org type=28 results=-
+DNS         ts=134418981263778623 id=3006 pid=960 name=yr.c.lencr.org type=1 results=-
+DNS         ts=134418981263778646 id=3008 pid=960 name=yr.c.lencr.org type=1 results=
+UDP_SEND    ts=134418981263780276 id=42 pid=2000 saddr=10.1.0.79 sport=54180 daddr=168.63.129.16 dport=53 size=32
+DNS         ts=134418981263780947 id=3020 pid=960 name=yr.c.lencr.org type=1 results=
+DNS         ts=134418981263825369 id=3020 pid=960 name=yr.c.lencr.org type=1 results=type: 5 e5.i.lencr.org.edgekey.net;type: 5 e192961.dscx.akamaiedge.net;23.205.107.84;23.205.107.85;
+DNS         ts=134418981263826064 id=3008 pid=960 name=yr.c.lencr.org type=28 results=type: 5 e5.i.lencr.org.edgekey.net;type: 5 e192961.dscx.akamaiedge.net;::ffff:23.205.107.84;::ffff:23.205.107.85;
+TCP_CONNECT ts=134418981263925761 id=12 pid=960 saddr=10.1.0.79 sport=59162 daddr=23.205.107.84 dport=80 size=0
+DNS         ts=134418981264047199 id=3006 pid=960 name=yr2.c.lencr.org type=28 results=-
+DNS         ts=134418981264047234 id=3006 pid=960 name=yr2.c.lencr.org type=1 results=-
+DNS         ts=134418981264047250 id=3008 pid=960 name=yr2.c.lencr.org type=1 results=
+UDP_SEND    ts=134418981264049112 id=42 pid=2000 saddr=10.1.0.79 sport=55421 daddr=168.63.129.16 dport=53 size=33
+DNS         ts=134418981264050165 id=3020 pid=960 name=yr2.c.lencr.org type=1 results=
+DNS         ts=134418981264124499 id=3020 pid=960 name=yr2.c.lencr.org type=1 results=104.18.21.213;104.18.20.213;
+DNS         ts=134418981264125676 id=3008 pid=960 name=yr2.c.lencr.org type=28 results=::ffff:104.18.21.213;::ffff:104.18.20.213;
+TCP_CONNECT ts=134418981264198517 id=12 pid=960 saddr=10.1.0.79 sport=59163 daddr=104.18.21.213 dport=80 size=0
+PROC_STOP   ts=134418981264652019 pid=10128 ppid=- image=curl.exe
+PROC_START  ts=134418981284733047 pid=2112 ppid=1856 image=\Device\HarddiskVolume3\Windows\System32\curl.exe
+DNS         ts=134418981284804919 id=3006 pid=2112 name=api.github.com type=28 results=-
+DNS         ts=134418981284804920 id=3006 pid=2112 name=api.github.com type=1 results=-
+UDP_SEND    ts=134418981284813344 id=42 pid=2000 saddr=10.1.0.79 sport=64206 daddr=168.63.129.16 dport=53 size=32
+UDP_SEND    ts=134418981284813345 id=42 pid=2000 saddr=10.1.0.79 sport=50432 daddr=168.63.129.16 dport=53 size=32
+DNS         ts=134418981284814065 id=3020 pid=2112 name=api.github.com type=1 results=
+DNS         ts=134418981284814277 id=3020 pid=2112 name=api.github.com type=28 results=
+DNS         ts=134418981284826404 id=3020 pid=2112 name=api.github.com type=28 results=
+DNS         ts=134418981284826783 id=3008 pid=2112 name=api.github.com type=28 results=
+DNS         ts=134418981284870599 id=3020 pid=2112 name=api.github.com type=1 results=140.82.114.5;
+DNS         ts=134418981284871357 id=3008 pid=2112 name=api.github.com type=1 results=140.82.114.5;
+TCP_CONNECT ts=134418981285110200 id=12 pid=2112 saddr=10.1.0.79 sport=59164 daddr=140.82.114.5 dport=443 size=0
+DNS         ts=134418981285460118 id=3006 pid=960 name=ocsp.sectigo.com type=1 results=-
+DNS         ts=134418981285460120 id=3006 pid=960 name=ocsp.sectigo.com type=28 results=-
+DNS         ts=134418981285460148 id=3008 pid=960 name=ocsp.sectigo.com type=1 results=
+DNS         ts=134418981285462012 id=3008 pid=960 name=ocsp.sectigo.com type=28 results=type: 5 ocsp.comodoca.com.cdn.cloudflare.net;::ffff:104.18.38.233;::ffff:172.64.149.23;
+TCP_CONNECT ts=134418981285529346 id=12 pid=960 saddr=10.1.0.79 sport=59165 daddr=104.18.38.233 dport=80 size=0
+PROC_STOP   ts=134418981285848279 pid=2112 ppid=- image=curl.exe
+DNS         ts=134418981287408707 id=3006 pid=1856 name=github.com type=28 results=-
+DNS         ts=134418981287413222 id=3006 pid=1856 name=github.com type=1 results=-
+DNS         ts=134418981287413238 id=3008 pid=1856 name=github.com type=1 results=
+UDP_SEND    ts=134418981287418155 id=42 pid=2000 saddr=10.1.0.79 sport=54180 daddr=168.63.129.16 dport=53 size=28
+DNS         ts=134418981287419651 id=3020 pid=1856 name=github.com type=1 results=
+DNS         ts=134418981287435703 id=3020 pid=1856 name=github.com type=1 results=140.82.114.3;
+DNS         ts=134418981287436425 id=3008 pid=1856 name=github.com type=28 results=::ffff:140.82.114.3;
+TCP_CONNECT ts=134418981287572353 id=12 pid=1856 saddr=10.1.0.79 sport=59166 daddr=140.82.114.3 dport=443 size=0
+TCP_CONNECT ts=134418981298088406 id=12 pid=3912 saddr=10.1.0.79 sport=59167 daddr=168.63.129.16 dport=80 size=0
+PROC_STOP   ts=134418981306200717 pid=6928 ppid=- image=WmiPrvSE.exe
+PROC_STOP   ts=134418981327570800 pid=7288 ppid=- image=svchost.exe
+TCP_CONNECT ts=134418981337606396 id=12 pid=3912 saddr=10.1.0.79 sport=59168 daddr=168.63.129.16 dport=80 size=0
+TCP_CONNECT ts=134418981337619461 id=12 pid=3912 saddr=10.1.0.79 sport=59169 daddr=168.63.129.16 dport=80 size=0
+TCP_CONNECT ts=134418981337698372 id=12 pid=3912 saddr=10.1.0.79 sport=59170 daddr=168.63.129.16 dport=80 size=0
+TCP_CONNECT ts=134418981337715086 id=12 pid=3912 saddr=10.1.0.79 sport=59171 daddr=168.63.129.16 dport=80 size=0
+TCP_CONNECT ts=134418981337730259 id=12 pid=3912 saddr=10.1.0.79 sport=59172 daddr=168.63.129.16 dport=80 size=0
+PROC_STOP   ts=134418981338461746 pid=9968 ppid=- image=MoUsoCoreWorke
+DNS         ts=134418981372238957 id=3006 pid=1656 name=dns.msftncsi.com type=28 results=-
+UDP_SEND    ts=134418981372240933 id=42 pid=2000 saddr=10.1.0.79 sport=56782 daddr=168.63.129.16 dport=53 size=34
+DNS         ts=134418981372276981 id=3020 pid=1656 name=dns.msftncsi.com type=28 results=fd3e:4f5a:5b81::1;
+DNS         ts=134418981372277461 id=3008 pid=1656 name=dns.msftncsi.com type=28 results=fd3e:4f5a:5b81::1;
+DNS         ts=134418981377418313 id=3006 pid=1656 name=ipv6.msftncsi.com type=28 results=-
+DNS         ts=134418981377418458 id=3006 pid=1656 name=ipv6.msftncsi.com type=28 results=-
+DNS         ts=134418981377418473 id=3006 pid=1656 name=ipv6.msftncsi.com type=1 results=-
+DNS         ts=134418981377418486 id=3008 pid=1656 name=ipv6.msftncsi.com type=1 results=
+DNS         ts=134418981377418562 id=3006 pid=1656 name=ipv6.msftncsi.com type=1 results=-
+DNS         ts=134418981377418574 id=3008 pid=1656 name=ipv6.msftncsi.com type=1 results=
+UDP_SEND    ts=134418981377419830 id=42 pid=2000 saddr=10.1.0.79 sport=55421 daddr=168.63.129.16 dport=53 size=35
+UDP_SEND    ts=134418981377419846 id=42 pid=2000 saddr=10.1.0.79 sport=60301 daddr=168.63.129.16 dport=53 size=35
+DNS         ts=134418981377420492 id=3020 pid=1656 name=ipv6.msftncsi.com type=1 results=
+DNS         ts=134418981377447158 id=3020 pid=1656 name=ipv6.msftncsi.com type=1 results=type: 5 ipv6.msftncsi.com.edgesuite.net;type: 5 a978.i6g1.akamai.net;type: 6 n0i6g1.akamai.net;
+DNS         ts=134418981377447711 id=3008 pid=1656 name=ipv6.msftncsi.com type=28 results=type: 5 ipv6.msftncsi.com.edgesuite.net;type: 5 a978.i6g1.akamai.net;
+DNS         ts=134418981377484804 id=3020 pid=1656 name=ipv6.msftncsi.com type=1 results=type: 5 ipv6.msftncsi.com.edgesuite.net;type: 5 a978.i6g1.akamai.net;type: 6 n0i6g1.akamai.net;
+DNS         ts=134418981377485271 id=3008 pid=1656 name=ipv6.msftncsi.com type=28 results=type: 5 ipv6.msftncsi.com.edgesuite.net;type: 5 a978.i6g1.akamai.net;
+UDP_SEND    ts=134418981389888753 id=42 pid=3756 saddr=10.1.0.79 sport=123 daddr=168.61.215.74 dport=123 size=48
+END
