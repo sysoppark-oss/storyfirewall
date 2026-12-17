@@ -47,6 +47,11 @@ fn old_urls_are_redacted_once_and_domain_cells_merge() {
             .unwrap();
         s.insert_edge(old, f, Rel::Downloaded, 2, None).unwrap();
         s.insert_edge(lone, f, Rel::Downloaded, 3, None).unwrap();
+        // 지금 판이 만든 IPv6 출처 칸(대괄호 없이)은 그대로, 옛 판의 "[v6]:80" 은 주소만으로, 호스트를 못 뽑는 키는 칸마다 따로
+        for k in ["2001:db8::1", "[fe80::2]:80", "user:p", "about:x#y"] {
+            let d = s.upsert_node(NodeKind::Domain, k, k, 1, None).unwrap();
+            s.insert_edge(d, f, Rel::Downloaded, 4, None).unwrap();
+        }
         // DNS·mDNS 로 생긴 칸(다운로드 선 없음)은 키에 '@' 가 있어도 건드리지 않는다
         s.upsert_node(
             NodeKind::Domain,
@@ -126,6 +131,29 @@ fn old_urls_are_redacted_once_and_domain_cells_merge() {
         )
         .unwrap();
     assert_eq!(renamed, 1);
+    let keys: Vec<String> = {
+        let mut st = s
+            .conn()
+            .prepare("SELECT key FROM nodes WHERE kind = 'domain' ORDER BY key")
+            .unwrap();
+        st.query_map([], |r| r.get(0))
+            .unwrap()
+            .map(|x| x.unwrap())
+            .collect()
+    };
+    assert!(keys.contains(&"2001:db8::1".to_string()), "{keys:?}");
+    assert!(keys.contains(&"fe80::2".to_string()), "{keys:?}");
+    assert!(
+        !keys
+            .iter()
+            .any(|k| k == "2001" || k == "fe80" || k == "user:p" || k.contains("about")),
+        "{keys:?}"
+    );
+    assert_eq!(
+        keys.iter().filter(|k| k.starts_with("(unknown)#")).count(),
+        2,
+        "{keys:?}"
+    );
     let mdns: i64 = s
         .conn()
         .query_row(

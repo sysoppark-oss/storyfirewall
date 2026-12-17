@@ -747,12 +747,21 @@ fn redact_old_urls(conn: &Connection) -> Result<()> {
     if done(conn)? {
         return Ok(());
     }
+    // 다운로드 출처 칸 후보는 쓰기 잠금 전에 고른다(선 표 전체를 훑는다 — 잠금을 쥔 채 오래 걸리지 않게, 검수 지적)
+    let cands: Vec<(i64, String)> = {
+        let mut st = conn.prepare(
+            "SELECT DISTINCT n.id, n.key FROM edges e JOIN nodes n ON n.id = e.src
+             WHERE e.rel = 'downloaded' AND n.kind = 'domain'",
+        )?;
+        let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        it.collect::<std::result::Result<_, _>>()?
+    };
     conn.execute_batch("BEGIN IMMEDIATE")?;
     let r = (|| -> Result<()> {
         if done(conn)? {
             return Ok(());
         }
-        redact_old_urls_tx(conn)?;
+        redact_old_urls_tx(conn, cands)?;
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('fix_url_redact', '1')",
             [],
@@ -782,8 +791,27 @@ fn table_exists(conn: &Connection, name: &str) -> Result<bool> {
         .unwrap_or(false))
 }
 
-fn redact_old_urls_tx(conn: &Connection) -> Result<()> {
-    use crate::ingest::{host_of, redact_url};
+/// 옛 도메인 키(스킴 없는 권한 부분 — `user:pw@host`, `host?tok`, `Host:8080`, `[v6]:80`)를 지금 규칙의 호스트로.
+/// 이미 IP 주소면 그대로(IPv6 를 다시 자르면 `2001:db8::1` → `2001` 이 된다 — 검수 지적).
+/// 호스트를 못 뽑으면: 비밀 조각이 있을 수 있는 키는 칸마다 따로 "(unknown)#<id>", 아니면 그대로(None)
+fn rehost(key: &str, id: i64) -> Option<String> {
+    use crate::ingest::host_of;
+    if key.parse::<std::net::IpAddr>().is_ok() {
+        return None;
+    }
+    let host = host_of(&format!("x://{key}"));
+    if host == key {
+        None
+    } else if host == "(unknown)" {
+        key.contains(['@', '?', '#', ':', '/'])
+            .then(|| format!("(unknown)#{id}"))
+    } else {
+        Some(host)
+    }
+}
+
+fn redact_old_urls_tx(conn: &Connection, cands: Vec<(i64, String)>) -> Result<()> {
+    use crate::ingest::redact_url;
     let dirty = |u: &str| u.contains(['@', '?', '#']);
     // 1) 출신 기록
     let rows: Vec<(i64, Option<String>, Option<String>)> = {
@@ -820,22 +848,20 @@ fn redact_old_urls_tx(conn: &Connection) -> Result<()> {
             )?;
         }
     }
-    // 3) 다운로드 출처 도메인 칸: 옛 키는 "스킴 없는 권한 부분"(`user:pw@host`, `host?tok`, `Host:8080`) —
-    //    스킴을 붙여 지금 규칙으로 호스트를 뽑고, 다르면 고친다
-    let rows: Vec<(i64, String)> = {
-        let mut st = conn.prepare(
-            "SELECT DISTINCT n.id, n.key FROM edges e JOIN nodes n ON n.id = e.src
-             WHERE e.rel = 'downloaded' AND n.kind = 'domain'",
-        )?;
-        let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
-        it.collect::<std::result::Result<_, _>>()?
-    };
+    // 3) 다운로드 출처 도메인 칸(후보는 잠금 전에 골랐다 — 안에서 지금 키를 다시 읽는다)
     let has_summary = table_exists(conn, "daily_summary")?;
-    for (old, key) in rows {
-        let host = host_of(&format!("x://{key}"));
-        if host == key {
+    for (old, _) in cands {
+        let key: Option<String> = conn
+            .query_row(
+                "SELECT key FROM nodes WHERE id = ?1 AND kind = 'domain'",
+                params![old],
+                |r| r.get(0),
+            )
+            .optional()?;
+        let Some(key) = key else { continue };
+        let Some(host) = rehost(&key, old) else {
             continue;
-        }
+        };
         let existing: Option<i64> = conn
             .query_row(
                 "SELECT id FROM nodes WHERE kind = 'domain' AND key = ?1",
@@ -897,9 +923,8 @@ fn redact_old_urls_tx(conn: &Connection) -> Result<()> {
             it.collect::<std::result::Result<_, _>>()?
         };
         for (k, h) in rows {
-            let fixed = host_of(&format!("x://{h}"));
-            if fixed != h {
-                let v: Option<String> = (fixed != "(unknown)").then_some(fixed);
+            if let Some(fixed) = rehost(&h, 0) {
+                let v: Option<String> = (!fixed.starts_with("(unknown)")).then_some(fixed);
                 conn.execute(
                     "UPDATE first_run_watch SET host = ?2 WHERE file_key = ?1",
                     params![k, v],
