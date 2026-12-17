@@ -734,6 +734,9 @@ impl<'a> Ingester<'a> {
                 let f =
                     self.store
                         .upsert_node(NodeKind::File, path, &file_name(path), ev.ts, None)?;
+                // 출처 URL 은 줄여서 저장한다(아이디:암호@·쿼리 토큰을 남기지 않음 — redact_url)
+                let host_url = host_url.as_deref().map(redact_url);
+                let referrer_url = referrer_url.as_deref().map(redact_url);
                 self.store.merge_node_attrs(
                     f,
                     &serde_json::json!({ "zone_id": zone_id, "host_url": host_url }),
@@ -1045,35 +1048,130 @@ pub fn normalize_ip(s: &str) -> String {
     }
 }
 
-/// URL 의 호스트(포트 포함)만. `아이디:암호@`, 경로, `?쿼리`, `#조각`은 버린다 — 도메인 칸 이름·키가 되고 화면·보고서에
-/// 그대로 보이므로 비밀 값이 남으면 안 된다(보고서 마인드맵 검수 지적). 호스트가 비면 "(unknown)"
-pub fn host_of(url: &str) -> String {
-    let s = url.split_once("://").map_or(url, |(_, rest)| rest);
-    let s = s.split(['/', '?', '#', '\\']).next().unwrap_or("");
-    let s = s.rsplit_once('@').map_or(s, |(_, host)| host);
-    if s.trim().is_empty() {
-        "(unknown)".into()
-    } else {
-        s.to_string()
+/// URL 의 권한 부분(`아이디:암호@호스트:포트`)과 나머지. 스킴이 없으면 None(UNC `\\server\share` 는 server)
+fn authority(url: &str) -> Option<(&str, &str)> {
+    let u = url.trim();
+    if let Some(rest) = u.strip_prefix(r"\\") {
+        let end = rest.find(['\\', '/']).unwrap_or(rest.len());
+        return Some((&rest[..end], &rest[end..]));
     }
+    let (_, rest) = u.split_once("://")?;
+    let end = rest.find(['/', '?', '#', '\\']).unwrap_or(rest.len());
+    Some((&rest[..end], &rest[end..]))
+}
+
+/// 권한 부분에서 호스트만(아이디:암호@, 포트, IPv6 대괄호를 뗀다). 모양이 이상하면 None
+fn bare_host(auth: &str) -> Option<String> {
+    let hp = match auth.rsplit_once('@') {
+        Some((_, h)) => h,
+        // '@' 가 없는데 ':' 뒤가 숫자가 아니면 아이디:암호가 잘린 조각일 수 있다(`http://u:p#w@h`) — 쓰지 않는다
+        None => {
+            if let Some((_, port)) = auth.rsplit_once(':') {
+                if !auth.starts_with('[') && !port.chars().all(|c| c.is_ascii_digit()) {
+                    return None;
+                }
+            }
+            auth
+        }
+    };
+    let host = if let Some(v6) = hp.strip_prefix('[') {
+        v6.split(']').next().unwrap_or("")
+    } else {
+        hp.split(':').next().unwrap_or("")
+    };
+    let host = host.trim().trim_end_matches('.').to_ascii_lowercase();
+    (!host.is_empty()).then_some(host)
+}
+
+/// URL 의 호스트만(소문자, 포트·끝 점 없이 — DNS 도메인 칸·인증서 조회 키와 같은 모양). `아이디:암호@`, 경로, `?쿼리`,
+/// `#조각`은 버린다 — 도메인 칸 이름·키가 되고 화면·보고서에 그대로 보이므로 비밀 값이 남으면 안 된다(보고서 마인드맵 검수 지적).
+/// 호스트를 알 수 없으면 "(unknown)"
+pub fn host_of(url: &str) -> String {
+    authority(url)
+        .and_then(|(a, _)| bare_host(a))
+        .unwrap_or_else(|| "(unknown)".into())
+}
+
+/// 저장·표시용 URL: 아이디:암호@ 를 빼고 쿼리는 "?…" 로 줄이고 조각(#)은 버린다. 호스트를 알 수 없으면 "(unknown)".
+/// 다운로드 출처(Zone.Identifier HostUrl·ReferrerUrl)는 화면 "다운로드 URL"·보고서로 나가므로 서명된 링크의 토큰을 남기지 않는다
+pub fn redact_url(url: &str) -> String {
+    let Some((auth, rest)) = authority(url) else {
+        return "(unknown)".into();
+    };
+    let Some(host) = bare_host(auth) else {
+        return "(unknown)".into();
+    };
+    let scheme = url
+        .trim()
+        .split_once("://")
+        .map(|(s, _)| s.to_ascii_lowercase());
+    let hp = auth.rsplit_once('@').map_or(auth, |(_, h)| h);
+    let port = match hp.strip_prefix('[') {
+        Some(v6) => v6.split_once("]:").map(|(_, p)| p),
+        None => hp.split_once(':').map(|(_, p)| p),
+    }
+    .filter(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()))
+    .map(|p| format!(":{p}"))
+    .unwrap_or_default();
+    let host = if host.contains(':') {
+        format!("[{host}]")
+    } else {
+        host
+    };
+    let path_end = rest.find(['?', '#']).unwrap_or(rest.len());
+    let mut o = match scheme {
+        Some(s) => format!("{s}://{host}{port}{}", &rest[..path_end]),
+        None => format!(r"\\{host}{}", &rest[..path_end]),
+    };
+    if rest[path_end..].starts_with('?') {
+        o.push_str("?…");
+    }
+    o
 }
 
 #[cfg(test)]
 mod host_of_tests {
-    use super::host_of;
+    use super::{host_of, redact_url};
 
     #[test]
     fn secrets_in_urls_do_not_reach_the_host() {
-        assert_eq!(
-            host_of("https://user:hunter2@evil.example/x"),
-            "evil.example"
-        );
-        assert_eq!(host_of("https://evil.example?token=abc"), "evil.example");
-        assert_eq!(host_of("https://evil.example#tok"), "evil.example");
-        assert_eq!(host_of("http://evil.example:8080/a?b"), "evil.example:8080");
-        assert_eq!(host_of("file:///C:/x/y.exe"), "(unknown)");
-        assert_eq!(host_of("about:internet"), "about:internet");
-        assert_eq!(host_of("https://a.example/p@q"), "a.example");
+        for (u, want) in [
+            ("https://user:hunter2@evil.example/x", "evil.example"),
+            ("https://evil.example?token=abc", "evil.example"),
+            ("https://evil.example#tok", "evil.example"),
+            ("http://evil.example:8080/a?b", "evil.example"),
+            ("HTTPS://Evil.Example./x", "evil.example"),
+            ("http://[::1]:80/x", "::1"),
+            ("file:///C:/x/y.exe", "(unknown)"),
+            ("about:internet", "(unknown)"),
+            ("", "(unknown)"),
+            ("https://a.example/p@q", "a.example"),
+            ("https://a@b@c/", "c"),
+            ("http://user:p#w@h/x", "(unknown)"),
+            ("http://u:p/w@h/x", "(unknown)"),
+            ("https://:8080/", "(unknown)"),
+            (r"\\server\share\x.exe", "server"),
+        ] {
+            assert_eq!(host_of(u), want, "{u}");
+        }
+    }
+
+    #[test]
+    fn redact_url_keeps_path_drops_secrets() {
+        for (u, want) in [
+            (
+                "https://u:pw@Dl.Example/a/b.exe?sig=abc#f",
+                "https://dl.example/a/b.exe?…",
+            ),
+            ("http://x.example:8080/p", "http://x.example:8080/p"),
+            ("http://[::1]:80/x", "http://[::1]:80/x"),
+            (r"\\srv\share\a.exe", r"\\srv\share\a.exe"),
+            ("about:internet", "(unknown)"),
+            ("http://user:p#w@h/x", "(unknown)"),
+            ("https://a.example#frag", "https://a.example"),
+        ] {
+            assert_eq!(redact_url(u), want, "{u}");
+        }
     }
 }
 
