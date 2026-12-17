@@ -182,6 +182,7 @@ impl Store {
                 [],
             )?;
         }
+        redact_old_urls(&conn)?;
         conn.execute(
             "INSERT OR IGNORE INTO meta(key, value) VALUES ('schema_version', ?1)",
             params![SCHEMA_VERSION.to_string()],
@@ -724,4 +725,125 @@ impl Drop for WriteTx<'_> {
             let _ = self.conn.execute_batch("ROLLBACK");
         }
     }
+}
+
+/// 한 번 정리(2026-12-17): 예전 판은 다운로드 출처 URL 을 원문 그대로 저장했다 — 아이디:암호@·쿼리 토큰이 출신 기록(origins),
+/// 파일 노드 attrs 의 host_url, 도메인 칸의 키·이름에 남아 화면·보고서로 나갈 수 있다. 지금 판의 규칙(ingest::redact_url·host_of)으로 고친다.
+/// 도메인 칸은 고친 이름의 칸이 이미 있으면 선·하루 요약을 그 칸으로 옮기고 옛 칸을 지운다. 원시 기록(7일 보관)은 건드리지 않는다
+fn redact_old_urls(conn: &Connection) -> Result<()> {
+    use crate::ingest::{host_of, redact_url};
+    let done: bool = conn
+        .query_row(
+            "SELECT 1 FROM meta WHERE key = 'fix_url_redact'",
+            [],
+            |_| Ok(true),
+        )
+        .optional()?
+        .unwrap_or(false);
+    if done {
+        return Ok(());
+    }
+    let dirty = |u: &str| u.contains(['@', '?', '#']);
+    // 1) 출신 기록
+    let rows: Vec<(i64, Option<String>, Option<String>)> = {
+        let mut st = conn.prepare("SELECT file_node, host_url, referrer_url FROM origins")?;
+        let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?;
+        it.collect::<std::result::Result<_, _>>()?
+    };
+    for (id, h, r) in rows {
+        if h.as_deref().is_some_and(dirty) || r.as_deref().is_some_and(dirty) {
+            conn.execute(
+                "UPDATE origins SET host_url = ?2, referrer_url = ?3 WHERE file_node = ?1",
+                params![
+                    id,
+                    h.as_deref().map(redact_url),
+                    r.as_deref().map(redact_url)
+                ],
+            )?;
+        }
+    }
+    // 2) 파일 노드 attrs 의 host_url
+    let rows: Vec<(i64, String)> = {
+        let mut st = conn.prepare(
+            "SELECT id, json_extract(attrs_json, '$.host_url') FROM nodes
+             WHERE kind = 'file' AND json_valid(attrs_json) AND json_type(attrs_json, '$.host_url') = 'text'",
+        )?;
+        let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        it.collect::<std::result::Result<_, _>>()?
+    };
+    for (id, h) in rows {
+        if dirty(&h) {
+            conn.execute(
+                "UPDATE nodes SET attrs_json = json_set(attrs_json, '$.host_url', ?2) WHERE id = ?1",
+                params![id, redact_url(&h)],
+            )?;
+        }
+    }
+    // 3) 다운로드 출처 도메인 칸(키에 '@'·'?'·'#'·'/' 가 든 것만 — DNS 로 생긴 칸은 그런 글자가 없다)
+    let rows: Vec<(i64, String)> = {
+        let mut st = conn.prepare(
+            "SELECT id, key FROM nodes WHERE kind = 'domain'
+             AND (instr(key, '@') > 0 OR instr(key, '?') > 0 OR instr(key, '#') > 0 OR instr(key, '/') > 0)",
+        )?;
+        let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        it.collect::<std::result::Result<_, _>>()?
+    };
+    let has_summary: bool = conn
+        .query_row(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'daily_summary'",
+            [],
+            |_| Ok(true),
+        )
+        .optional()?
+        .unwrap_or(false);
+    for (old, key) in rows {
+        // 옛 키는 "스킴 없는 권한 부분"(`user:pw@host`, `host?tok`) — 스킴을 붙여 같은 규칙으로 호스트만 뽑는다
+        let host = host_of(&format!("x://{key}"));
+        let existing: Option<i64> = conn
+            .query_row(
+                "SELECT id FROM nodes WHERE kind = 'domain' AND key = ?1",
+                params![host],
+                |r| r.get(0),
+            )
+            .optional()?;
+        match existing {
+            None => {
+                conn.execute(
+                    "UPDATE nodes SET key = ?2, label = ?2 WHERE id = ?1",
+                    params![old, host],
+                )?;
+            }
+            Some(new) if new != old => {
+                conn.execute(
+                    "UPDATE edges SET src = ?2 WHERE src = ?1",
+                    params![old, new],
+                )?;
+                conn.execute(
+                    "UPDATE edges SET dst = ?2 WHERE dst = ?1",
+                    params![old, new],
+                )?;
+                if has_summary {
+                    conn.execute(
+                        "UPDATE OR IGNORE daily_summary SET src = ?2 WHERE src = ?1",
+                        params![old, new],
+                    )?;
+                    conn.execute(
+                        "UPDATE OR IGNORE daily_summary SET dst = ?2 WHERE dst = ?1",
+                        params![old, new],
+                    )?;
+                    conn.execute(
+                        "DELETE FROM daily_summary WHERE src = ?1 OR dst = ?1",
+                        params![old],
+                    )?;
+                }
+                conn.execute("DELETE FROM nodes WHERE id = ?1", params![old])?;
+            }
+            Some(_) => {}
+        }
+    }
+    conn.execute(
+        "INSERT OR IGNORE INTO meta(key, value) VALUES ('fix_url_redact', '1')",
+        [],
+    )?;
+    Ok(())
 }
