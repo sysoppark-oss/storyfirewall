@@ -5,13 +5,15 @@ import { rpc } from "../rpc";
 import { state } from "../state";
 import { el, button, clear } from "../ui";
 import {
-  SECTIONS, type SectionId, type Section, type Period, type PeriodKind, type REvent, type RBlocked, type RPolicy, type RAddressBlock, type RHistory,
+  SECTIONS, type SectionId, type Section, type GraphBlock, type Period, type PeriodKind, type REvent, type RBlocked, type RPolicy, type RAddressBlock, type RHistory,
   periodOf, incidentsSection, blockedSection, policySection, makeReport, saveReport, openReport, reportLog, madeCells,
 } from "../report";
 import { summarySection, networkSection, installsSection, type RHour, type RHealth, type RConn, type RListener, type RInstall } from "../report2";
 import { agentsSection, healthSection, type HealthInput } from "../report3";
 import type { AgentRun } from "./agents-text";
 import { getVersion } from "@tauri-apps/api/app";
+import { graphBlock } from "../report-graph";
+import type { Branch } from "./mindmap";
 
 /// 뒤 단계에서 넣을 구역(3.3 의 2·3단계) — 고를 수 없다는 것을 보여 준다
 const EVENTS_PAGE = 200;
@@ -38,8 +40,18 @@ export async function collectEvents(alive: () => boolean, call: typeof rpc = rpc
   }
 }
 
+/// 아래 칸(그림)은 위 칸(인시던트)을 고를 때만 고를 수 있다
+function dependsOn(parent: HTMLInputElement, child: HTMLInputElement) {
+  const sync = () => { child.disabled = !parent.checked; };
+  parent.addEventListener("change", sync);
+  sync();
+}
+
 export function reportScreen(): HTMLElement {
   const root = el("div", "screen report-make");
+  const graphChk = el("input");
+  graphChk.type = "checkbox";
+  graphChk.checked = true;
   root.append(el("h2", undefined, "보고서 만들기"));
   root.append(el("p", "muted", "고른 메뉴의 기록을 HTML 한 파일로 저장합니다. 브라우저로 열어 보고, 브라우저 인쇄로 PDF를 만들 수 있습니다. 파일은 고르신 위치에만 저장하며 어디로도 보내지 않습니다."));
 
@@ -53,7 +65,9 @@ export function reportScreen(): HTMLElement {
     c.checked = true;
     checks.set(s.id, c);
     secBox.append(el("label", "block", c, ` ${s.title}`));
+    if (s.id === "incidents") secBox.append(el("label", "block report-sub", graphChk, " 사건마다 마인드맵 그림 넣기"));
   }
+  dependsOn(checks.get("incidents")!, graphChk);
 
   // 2) 기간
   const perBox = el("fieldset", "card");
@@ -168,7 +182,7 @@ export function reportScreen(): HTMLElement {
       for (const [i, id] of picked.entries()) {
         const title = SECTIONS.find((s) => s.id === id)!.title;
         say(`${title} 기록을 모으는 중… (${i + 1}/${picked.length})`);
-        const sec = await collect(id, period, now, alive, warns, shared);
+        const sec = await collect(id, period, now, alive, warns, shared, graphChk.checked && !graphChk.disabled);
         if (!alive()) throw new Cancelled();
         sections.push(sec);
       }
@@ -215,6 +229,8 @@ const CONN_LIMIT = 1000;
 const DAYS_30 = 30 * 86400;
 const INSTALLS_LIMIT = 100;
 const AGENTS_LIMIT = 50;
+/// 마인드맵 그림을 넣는 사건 수 상한(사건마다 graph.neighbors 한 번)
+const MAX_GRAPHS = 30;
 function sharedEvents(s: Shared, alive: () => boolean, warns: string[]) {
   if (!s.events) s.events = collectEvents(alive).then((got) => {
     if (got.error) warns.push(`인시던트 목록을 끝까지 받지 못했습니다(${got.error}). 받은 ${got.events.length}건만 실었습니다.`);
@@ -240,10 +256,25 @@ function sharedConns(s: Shared, period: Period, now: number, warns: string[]) {
   return s.conns;
 }
 /// 구역 하나의 자료를 받아 모형으로. 못 받은 것은 0건으로 그리지 않고 구역 설명·경고에 적는다
-async function collect(id: SectionId, period: Period, now: number, alive: () => boolean, warns: string[], shared: Shared = {}): Promise<Section> {
+async function collect(id: SectionId, period: Period, now: number, alive: () => boolean, warns: string[], shared: Shared = {}, withGraphs = false): Promise<Section> {
   if (id === "incidents") {
     const got = await sharedEvents(shared, alive, warns);
-    return incidentsSection(got.events, period, got.partial);
+    const first = incidentsSection(got.events, period, got.partial);
+    if (!withGraphs) return first;
+    // 실을 사건(앞 MAX_GRAPHS 건)의 그림 자료를 받는다 — 한 번에 4건씩
+    const roots = (first.items as { root: number; title: string }[]).slice(0, MAX_GRAPHS);
+    const byRoot = new Map<number, GraphBlock | null>();
+    let failed = 0;
+    for (let i = 0; i < roots.length; i += 4) {
+      if (!alive()) throw new Cancelled();
+      await Promise.all(roots.slice(i, i + 4).map(async (ev) => {
+        const r = await rpc<{ branches: Branch[]; truncated: boolean }>("graph.neighbors", { node_id: ev.root, max_depth: 2 });
+        if (!r.ok) { failed++; return; }
+        byRoot.set(ev.root, graphBlock(r.result.branches ?? [], !!r.result.truncated, `${ev.title || `사건 #${ev.root}`} 마인드맵`));
+      }));
+    }
+    if (failed) warns.push(`인시던트 ${failed}건의 마인드맵 그림 자료를 받지 못했습니다(볼 수 없는 사건 포함).`);
+    return incidentsSection(got.events, period, got.partial, { byRoot, asked: roots.length, failed });
   }
   if (id === "summary") {
     const [hr, hl, ev, cn] = await Promise.all([

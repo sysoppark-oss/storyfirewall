@@ -11,7 +11,16 @@ export type Block =
   | { kind: "heading"; text: string }
   | { kind: "para"; text: string }
   | { kind: "facts"; rows: [string, string][] }
-  | { kind: "table"; headers: string[]; rows: string[][] };
+  | { kind: "table"; headers: string[]; rows: string[][] }
+  | GraphBlock;
+/// 사건 마인드맵 그림(코어 crates/report graph_svg 가 SVG 로 그린다)
+export interface GraphBlock {
+  kind: "graph";
+  title: string;
+  nodes: { id: number; label: string; side: "root" | "origin" | "action"; depth: number }[];
+  edges: { from: number; to: number; label: string }[];
+  truncated: boolean;
+}
 export interface Section { id: string; title: string; count: number; shown?: number; notes: string[]; blocks: Block[]; items: unknown[] }
 export interface Report {
   program: "storyfirewall";
@@ -145,7 +154,7 @@ export function eventTime(ev: REvent): number | null {
 const LEVEL_RANK: Record<string, number> = { critical: 3, suspicious: 2, watch: 1, normal: 0 };
 
 /// 한 사건의 문단들: 제목 → 사실 표 → 이야기 문장 표(시각·문장·근거)
-export function incidentBlocks(ev: REvent): Block[] {
+export function incidentBlocks(ev: REvent, graph?: GraphBlock | null): Block[] {
   const facts: [string, string][] = [["심각도", levelKo(ev.level)]];
   if (ev.reached?.length) facts.push(["이어진 장", ev.reached.map((n) => `${n}장 ${STAGE_NAMES_4[n - 1] ?? (n === 5 ? "파괴 징후" : "")}`.trim()).join(", ")]);
   facts.push(["처리 상태", triageKo(ev.triage)]);
@@ -166,6 +175,7 @@ export function incidentBlocks(ev: REvent): Block[] {
   }
   for (const it of ev.items ?? []) if (it && typeof it.label === "string" && typeof it.value === "string") facts.push([it.label, it.value]);
   const out: Block[] = [{ kind: "heading", text: bare(ev.title) || `사건 #${ev.root}` }, { kind: "facts", rows: facts }];
+  if (graph) out.push(graph);
   if (ev.destroy?.sentence) out.push({ kind: "para", text: `5장 파괴 징후: ${ev.destroy.sentence} (${when(ftToUnix(ev.destroy.ts))})` });
   const rows = (ev.sentences ?? []).map((s) => [
     s.ts ? when(ftToUnix(s.ts)) : "",
@@ -187,7 +197,7 @@ function incidentItem(ev: REvent): unknown {
 }
 /// 인시던트 구역. 기간 안에 마지막 활동이 있는 사건만(시각을 모르는 사건은 싣고 그 수를 설명에 적는다). 심각도 → 최신 순.
 /// `partial` = 목록을 끝까지 받지 못했는가(받은 것만 실었다고 적는다)
-export function incidentsSection(events: REvent[], period: Period, partial = false): Section {
+export function incidentsSection(events: REvent[], period: Period, partial = false, graphs?: { byRoot: Map<number, GraphBlock | null>; asked: number; failed: number }): Section {
   let unknown = 0;
   const inRange = events.filter((ev) => {
     const t = eventTime(ev);
@@ -201,9 +211,14 @@ export function incidentsSection(events: REvent[], period: Period, partial = fal
   notes.push("시각·근거 칸이 빈 문장은 서비스가 그 문장에 시각과 근거 건수를 따로 붙이지 않은 것입니다.");
   if (unknown) notes.push(`마지막 활동 시각을 받지 못한 사건 ${unknown}건은 기간과 관계없이 실었습니다.`);
   if (partial) notes.push("사건 목록을 끝까지 받지 못했습니다. 받은 사건만 실었습니다.");
+  if (graphs) {
+    notes.push("마인드맵 그림은 사건의 주인공을 기준으로 두 단계까지 펼친 그림입니다(화면 마인드맵보다 단순하게 그렸습니다). 명령줄 칸은 비밀 값이 섞일 수 있어 그리지 않았고, 자동 실행 칸은 등록 위치 이름만 적었습니다.");
+    if (shown.length > graphs.asked) notes.push(`마인드맵 그림은 앞의 ${graphs.asked}건에만 넣었습니다.`);
+    if (graphs.failed) notes.push(`${graphs.failed}건은 그림 자료를 받지 못했거나 볼 수 없는 사건이라 그림을 넣지 못했습니다.`);
+  }
   return {
     id: "incidents", title: "인시던트", count: inRange.length, shown: shown.length, notes,
-    blocks: shown.length ? shown.flatMap(incidentBlocks) : [{ kind: "para", text: "기간 안에 기록된 사건이 없습니다." }],
+    blocks: shown.length ? shown.flatMap((ev) => incidentBlocks(ev, graphs?.byRoot.get(ev.root))) : [{ kind: "para", text: "기간 안에 기록된 사건이 없습니다." }],
     items: shown.map(incidentItem),
   };
 }

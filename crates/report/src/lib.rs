@@ -7,6 +7,7 @@
 //! 모형에는 HTML 을 넣을 수 없다(글자만). 스크립트·이벤트 속성·링크·바깥 자원을 만들지 않는다.
 use serde::{Deserialize, Serialize};
 
+pub mod graph_svg;
 pub mod made_log;
 mod mask;
 pub mod out;
@@ -79,6 +80,15 @@ pub enum Block {
         headers: Vec<String>,
         rows: Vec<Vec<String>>,
     },
+    /// 사건 마인드맵 그림(인라인 SVG, graph_svg). `title` = 그림 설명(읽기 도구용)
+    Graph {
+        title: String,
+        nodes: Vec<graph_svg::GNode>,
+        edges: Vec<graph_svg::GEdge>,
+        /// 서비스가 펼치다 상한에서 멈췄는가
+        #[serde(default)]
+        truncated: bool,
+    },
 }
 
 /// 2.2 의 1번: `& < > " '` 를 바꿔 쓰고 제어 문자를 뺀다(줄바꿈·탭은 빈칸으로)
@@ -140,6 +150,20 @@ pub fn masked_copy(r: &Report, who: &Who) -> Report {
                         }
                     }
                 }
+                Block::Graph {
+                    title,
+                    nodes,
+                    edges,
+                    ..
+                } => {
+                    *title = m.text(title);
+                    for n in nodes {
+                        n.label = m.text(&n.label);
+                    }
+                    for e in edges {
+                        e.label = m.text(&e.label);
+                    }
+                }
             }
         }
         for it in &mut s.items {
@@ -171,7 +195,7 @@ h3{font-size:15px;margin:16px 0 6px}table{border-collapse:collapse;width:100%;fo
 th,td{border:1px solid #bbb;padding:3px 6px;text-align:left;vertical-align:top;word-break:break-all}th{background:#eee}\
 .meta td:first-child,.facts td:first-child{width:11em;background:#f5f5f5}.note{color:#444;font-size:12px}.warn{color:#000;font-weight:700;border:1px solid #000;padding:4px 8px}\
 .headnote{border-left:4px solid #1f6f5c;padding:6px 10px;background:#f5f5f5;margin:10px 0}footer{margin-top:32px;font-size:11px;color:#444;border-top:1px solid #bbb;padding-top:6px}\
-@media print{section{break-before:page}section:first-of-type{break-before:auto}body{margin:0}}";
+.mmwrap{overflow-x:auto;border:1px solid #ddd;margin:8px 0}.mm text{font-family:inherit}@media print{.mmwrap{overflow:visible}section{break-before:page}section:first-of-type{break-before:auto}body{margin:0}}";
 
 /// HTML 한 파일. `r` 은 가리기를 마친 모형(`masked_copy`)이어야 한다
 pub fn render_html(r: &Report) -> String {
@@ -266,6 +290,30 @@ pub fn render_html(r: &Report) -> String {
                         ));
                     }
                 }
+                Block::Graph {
+                    title,
+                    nodes,
+                    edges,
+                    truncated,
+                } => {
+                    let (svg, dropped) = graph_svg::render(nodes, edges, title);
+                    if !svg.is_empty() {
+                        h.push_str(&format!("<div class=\"mmwrap\">{svg}</div>\n"));
+                        h.push_str(&format!(
+                            "<p class=\"note\">그림: 굵은 칸이 이 사건의 주인공(시작점)이고, 왼쪽(점선 칸)이 어디서 왔는지, 오른쪽이 무엇을 했는지입니다. 선은 왼쪽에서 오른쪽으로 읽습니다.{}{}</p>\n",
+                            if dropped > 0 {
+                                format!(" 칸이 많아 {}개까지만 그렸습니다({dropped}개 뺌).", graph_svg::MAX_NODES)
+                            } else {
+                                String::new()
+                            },
+                            if *truncated {
+                                " 그래프가 커서 펼치기 상한에서 멈춘 그림입니다."
+                            } else {
+                                ""
+                            }
+                        ));
+                    }
+                }
             }
         }
         h.push_str("</section>\n");
@@ -329,6 +377,29 @@ mod tests {
                         headers: vec![evil.into()],
                         rows: vec![vec![evil.into()], vec![evil.into()]],
                     },
+                    Block::Graph {
+                        title: evil.into(),
+                        nodes: vec![
+                            graph_svg::GNode {
+                                id: 1,
+                                label: evil.into(),
+                                side: "root".into(),
+                                depth: 0,
+                            },
+                            graph_svg::GNode {
+                                id: 2,
+                                label: evil.into(),
+                                side: evil.into(),
+                                depth: 1,
+                            },
+                        ],
+                        edges: vec![graph_svg::GEdge {
+                            from: 1,
+                            to: 2,
+                            label: evil.into(),
+                        }],
+                        truncated: true,
+                    },
                 ],
                 items: vec![serde_json::json!({ "x": evil })],
             }],
@@ -339,7 +410,8 @@ mod tests {
     fn assert_inert(html: &str) {
         let allowed = [
             "!DOCTYPE", "html", "head", "meta", "title", "style", "body", "h1", "h2", "h3", "p",
-            "table", "thead", "tbody", "tr", "td", "th", "section", "footer",
+            "table", "thead", "tbody", "tr", "td", "th", "section", "footer", "div", "svg", "path",
+            "line", "text", "rect",
         ];
         let mut rest = html;
         while let Some(i) = rest.find('<') {

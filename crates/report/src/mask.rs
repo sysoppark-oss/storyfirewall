@@ -73,8 +73,10 @@ fn mask_user_dirs(s: &str) -> String {
     out
 }
 
+/// 낱말 글자. `_`·`-`·`.` 는 경계로 본다 — `pjg_secret.docx`, `pjg-laptop.local` 안의 사용자·PC 이름도 가린다
+/// (마인드맵 그림 검수 지적: 파일·호스트 이름에 붙은 이름이 그대로 나왔다)
 fn is_word(c: char) -> bool {
-    c.is_alphanumeric() || c == '_' || c == '-'
+    c.is_alphanumeric()
 }
 
 impl Masker {
@@ -414,5 +416,29 @@ mod bypass_tests {
         assert_eq!(m(r"C:\Users\Public\Desktop"), r"C:\Users\Public\Desktop");
         assert_eq!(m(r"C:\Users\"), r"C:\Users\");
         assert_eq!(m(r"\\DESKTOP-PJG\Users\pjg\a"), r"\\PC-1\Users\사용자\a");
+    }
+}
+
+#[cfg(test)]
+mod joined_name_tests {
+    use super::*;
+
+    #[test]
+    fn names_joined_by_underscore_or_dash_are_masked() {
+        let mut m = Masker::new(Who {
+            pc_name: "DESKTOP-AB12".into(),
+            users: vec!["pjg".into()],
+            public_ips: vec![],
+        });
+        for (input, gone) in [
+            ("파일 pjg_secret.docx", "pjg"),
+            ("pjg-laptop.local:445", "pjg"),
+            ("desktop-ab12_backup", "ab12"),
+        ] {
+            let out = m.text(input);
+            assert!(!out.to_lowercase().contains(gone), "{input} → {out}");
+        }
+        // 다른 낱말 안에 든 글자는 건드리지 않는다
+        assert_eq!(m.text("pjgx.exe"), "pjgx.exe");
     }
 }
