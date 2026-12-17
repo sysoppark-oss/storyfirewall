@@ -16,7 +16,7 @@ const ev = (state: "new" | "investigated" | "acted" | "closed", lastUnix: number
 
 describe("구역 목록", () => {
   it("3.1 의 메뉴 순서이고 2단계 구역이 들어 있다", () => {
-    expect(SECTIONS.map((s) => s.id)).toEqual(["summary", "network", "incidents", "blocked", "installs", "policy"]);
+    expect(SECTIONS.map((s) => s.id)).toEqual(["summary", "network", "incidents", "blocked", "installs", "agents", "policy", "health"]);
   });
   it("보고서 만든 기록이 2단계 구역 이름을 화면 말로 보여 준다", () => {
     const c = madeCells({ at: "2026-11-28T07:00:00+09:00", sections: ["summary", "installs"], period_from: "2026-11-21T07:00:00+09:00", period_to: "2026-11-28T07:00:00+09:00", masked: true, raw_json: false, path: "x", ok: true });

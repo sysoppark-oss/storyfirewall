@@ -99,14 +99,13 @@ fn is_link(p: &Path) -> bool {
 }
 
 /// 기록 한 줄을 남긴다. 실패해도 보고서 저장을 막지 않는다(2.3) — 결과만 돌려준다(화면이 조용히 알릴 수 있게)
-fn note_made(model: &report::Report, path: &str, reason: Option<&str>) -> bool {
+fn note_made(model: &report::Report, raw_json: bool, path: &str, reason: Option<&str>) -> bool {
     let Some(file) = made_log_file() else {
         return false;
     };
-    // 1단계는 원자료(JSON)를 함께 내지 않는다(3.3 의 3단계)
     report::made_log::append(
         &file,
-        &report::made_log::Entry::of(model, false, path, reason),
+        &report::made_log::Entry::of(model, raw_json, path, reason),
     )
     .is_ok()
 }
@@ -188,13 +187,17 @@ mod win {
 }
 
 /// 보고서를 만들어 사용자가 고른 위치에 쓴다. 반환: `{saved:false}`(대화상자에서 취소 — 아무 파일도 남기지 않는다)
-/// 또는 `{saved:true, path, bytes}`. `stamp` = "YYYYMMDD-HHMMSS"(파일 이름용)
+/// 또는 `{saved:true, path, bytes, json_path}`. `stamp` = "YYYYMMDD-HHMMSS"(파일 이름용).
+/// `raw_json` 이면 같은 폴더에 "<이름>-data.json"(2.6)도 쓴다 — 가리기를 마친 같은 모형에서 만들고,
+/// 둘 중 하나라도 못 쓰면 둘 다 남기지 않는다
 #[tauri::command]
 pub async fn report_save(
     app: tauri::AppHandle,
     model: report::Report,
     stamp: String,
+    raw_json: Option<bool>,
 ) -> Result<serde_json::Value, String> {
+    let raw_json = raw_json.unwrap_or(false);
     if model.program != "storyfirewall" {
         return Err("보고서 모형의 프로그램 이름이 다릅니다".into());
     }
@@ -212,9 +215,14 @@ pub async fn report_save(
         // 가리기(2.4) → HTML(2.1·2.2). 모형의 글자는 모두 바깥에서 온 자료로 보고 전부 바꿔 쓴다
         let masked = report::masked_copy(&model, &who());
         let html = report::render_html(&masked);
-        if html.len() > MAX_MODEL_BYTES {
+        let json = if raw_json {
+            serde_json::to_vec_pretty(&report::render_json(&masked)).map_err(|e| e.to_string())?
+        } else {
+            Vec::new()
+        };
+        if html.len() > MAX_MODEL_BYTES || json.len() > MAX_MODEL_BYTES {
             let msg = "보고서가 너무 큽니다. 기간이나 구역을 줄여 주세요";
-            note_made(&model, "", Some(msg));
+            note_made(&model, raw_json, "", Some(msg));
             return Err(msg.into());
         }
         let name = report::file_name(&model.program, &stamp);
@@ -228,19 +236,29 @@ pub async fn report_save(
         let Some(path) = chosen else {
             return Ok(serde_json::json!({ "saved": false }));
         };
-        let path = match report::out::write_whole(&path, html.as_bytes()) {
-            Ok(p) => p,
-            Err(e) => {
-                let msg = format!("파일을 쓰지 못했습니다: {e}");
-                note_made(&model, &path.to_string_lossy(), Some(&msg));
-                return Err(msg);
-            }
-        };
+        // 원자료는 대화상자의 덮어쓰기 확인을 거치지 않는 이름이다 — 연결(접합·링크)이면 따라가지 않는다
+        let jp = report::out::data_json_path(&report::out::html_path(&path));
+        if raw_json && is_link(&jp) {
+            let msg = "원자료(JSON) 자리가 다른 곳을 가리키는 연결이라 쓰지 않았습니다. 다른 이름으로 저장해 주세요";
+            note_made(&model, raw_json, &path.to_string_lossy(), Some(msg));
+            return Err(msg.into());
+        }
+        let json_replaced = raw_json && jp.exists();
+        let (path, json_path) =
+            match report::out::write_pair(&path, html.as_bytes(), raw_json.then_some(&json[..])) {
+                Ok(p) => p,
+                Err(e) => {
+                    let msg = format!("파일을 쓰지 못했습니다(기존 파일은 그대로 둡니다): {e}");
+                    note_made(&model, raw_json, &path.to_string_lossy(), Some(&msg));
+                    return Err(msg);
+                }
+            };
         let shown = path.to_string_lossy().to_string();
+        let json_shown = json_path.map(|p| p.to_string_lossy().to_string());
         *LAST.lock().unwrap() = Some(path);
         // 대화상자에서 취소한 것은 "만든 것"이 아니라 적지 않는다. 기록 쓰기에 실패해도 저장은 성공이다
-        let logged = note_made(&model, &shown, None);
-        Ok(serde_json::json!({ "saved": true, "path": shown, "bytes": html.len(), "logged": logged }))
+        let logged = note_made(&model, raw_json, &shown, None);
+        Ok(serde_json::json!({ "saved": true, "path": shown, "bytes": html.len(), "json_path": json_shown, "json_replaced": json_replaced, "logged": logged }))
     })
     .await
     .map_err(|e| e.to_string())?

@@ -75,6 +75,12 @@ pub fn who_from(
 /// 같은 폴더의 임시 이름에 다 쓴 뒤 이름을 바꾼다 — 쓰다 실패하거나 멈추면 반쪽 파일을 남기지 않는다(2.7).
 /// `.html` 로 끝나지 않으면 붙인다. 돌려주는 값 = 실제로 쓴 경로
 pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    let path = html_path(path);
+    write_atomic(&path, bytes).map(|_| path)
+}
+
+/// `.html`(`.htm`) 로 끝나지 않으면 붙인 경로
+pub fn html_path(path: &Path) -> PathBuf {
     let mut path = path.to_path_buf();
     if !path
         .extension()
@@ -84,28 +90,184 @@ pub fn write_whole(path: &Path, bytes: &[u8]) -> std::io::Result<PathBuf> {
         s.push(".html");
         path = PathBuf::from(s);
     }
-    let mut tmp = path.clone().into_os_string();
-    tmp.push(format!(".{}.part", std::process::id()));
-    let tmp = PathBuf::from(tmp);
-    let r = (|| {
-        let mut f = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&tmp)?;
-        f.write_all(bytes)?;
-        f.sync_all()?;
-        drop(f);
-        std::fs::rename(&tmp, &path)
-    })();
+    path
+}
+
+/// 보고서와 원자료를 함께 쓴다(2.6·2.7). 두 파일을 모두 임시 이름에 다 쓴 **뒤에** 이름을 바꾼다 —
+/// 원자료(JSON)를 먼저, 보고서(HTML)를 나중에. 그래서 쓰기 도중 실패하면 기존 파일(덮어쓰기를 고른 옛 보고서 포함)은
+/// 그대로 남는다. 이름 바꾸기 단계의 실패(같은 폴더라 드묾)에서 HTML 만 실패하면 방금 놓은 JSON 을 지운다.
+/// 돌려주는 값 = (보고서 경로, 원자료 경로)
+pub fn write_pair(
+    path: &Path,
+    html: &[u8],
+    json: Option<&[u8]>,
+) -> std::io::Result<(PathBuf, Option<PathBuf>)> {
+    let hp = html_path(path);
+    let Some(json) = json else {
+        return write_atomic(&hp, html).map(|_| (hp, None));
+    };
+    let jp = data_json_path(&hp);
+    let hpart = write_part(&hp, html)?;
+    let jpart = match write_part(&jp, json) {
+        Ok(t) => t,
+        Err(e) => {
+            let _ = std::fs::remove_file(&hpart);
+            return Err(e);
+        }
+    };
+    // 옛 원자료는 먼저 옆으로 비켜 둔다 — HTML 이름 바꾸기가 실패하면 되돌린다(별도 검수 지적)
+    if jp.exists() && !jp.is_file() {
+        let _ = std::fs::remove_file(&jpart);
+        let _ = std::fs::remove_file(&hpart);
+        return Err(std::io::Error::other(
+            "원자료(JSON) 자리에 파일이 아닌 것이 있습니다",
+        ));
+    }
+    let bak = if jp.exists() {
+        let b = part_name(&jp, "bak");
+        if let Err(e) = std::fs::rename(&jp, &b) {
+            let _ = std::fs::remove_file(&jpart);
+            let _ = std::fs::remove_file(&hpart);
+            return Err(e);
+        }
+        Some(b)
+    } else {
+        None
+    };
+    let undo = |bak: &Option<PathBuf>| {
+        let _ = std::fs::remove_file(&jpart);
+        let _ = std::fs::remove_file(&hpart);
+        if let Some(b) = bak {
+            let _ = std::fs::rename(b, &jp);
+        }
+    };
+    if let Err(e) = std::fs::rename(&jpart, &jp) {
+        undo(&bak);
+        return Err(e);
+    }
+    if let Err(e) = std::fs::rename(&hpart, &hp) {
+        let _ = std::fs::remove_file(&jp);
+        undo(&bak);
+        return Err(e);
+    }
+    if let Some(b) = bak {
+        let _ = std::fs::remove_file(b);
+    }
+    Ok((hp, Some(jp)))
+}
+
+/// 같은 폴더의 임시 이름: "<이름>.<pid>-<차례>.<꼬리>" — 한 프로그램 안에서도 겹치지 않게 차례 번호를 붙인다
+fn part_name(path: &Path, tail: &str) -> PathBuf {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static SEQ: AtomicU32 = AtomicU32::new(0);
+    let mut s = path.to_path_buf().into_os_string();
+    s.push(format!(
+        ".{}-{}.{tail}",
+        std::process::id(),
+        SEQ.fetch_add(1, Ordering::Relaxed)
+    ));
+    PathBuf::from(s)
+}
+
+/// 같은 폴더의 새 임시 파일에 다 쓴다(이미 있으면 실패). 돌려주는 값 = 임시 파일 경로
+fn write_part(path: &Path, bytes: &[u8]) -> std::io::Result<PathBuf> {
+    let tmp = part_name(path, "part");
+    // 열기부터 실패(이미 있음 등)하면 남의 파일일 수 있어 지우지 않는다
+    let mut f = std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&tmp)?;
+    let r = f.write_all(bytes).and_then(|_| f.sync_all());
+    drop(f);
+    match r {
+        Ok(()) => Ok(tmp),
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            Err(e)
+        }
+    }
+}
+
+/// 원자료 JSON(2.6)의 자리: 보고서와 같은 폴더의 "<보고서 이름>-data.json"
+pub fn data_json_path(html: &Path) -> PathBuf {
+    let stem = html
+        .file_stem()
+        .map(|s| s.to_string_lossy().into_owned())
+        .unwrap_or_else(|| "report".into());
+    html.with_file_name(format!("{stem}-data.json"))
+}
+
+/// 임시 이름에 다 쓴 뒤 이름을 바꾼다(이름은 건드리지 않는다)
+pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let tmp = write_part(path, bytes)?;
+    let r = std::fs::rename(&tmp, path);
     if r.is_err() {
         let _ = std::fs::remove_file(&tmp);
     }
-    r.map(|_| path)
+    r
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn pair_failure_keeps_the_old_report() {
+        let d = std::env::temp_dir().join(format!("sf-pair-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let hp = d.join("r.html");
+        std::fs::write(&hp, b"old").unwrap();
+        // 원자료 자리에 폴더가 있으면 이름 바꾸기가 실패한다 — 옛 보고서는 그대로, 임시 파일은 남지 않는다
+        std::fs::create_dir_all(d.join("r-data.json").join("x")).unwrap();
+        assert!(write_pair(&hp, b"new", Some(b"{}")).is_err());
+        assert_eq!(std::fs::read(&hp).unwrap(), b"old");
+        let left: Vec<_> = std::fs::read_dir(&d)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".part"))
+            .collect();
+        assert!(left.is_empty(), "{left:?}");
+        std::fs::remove_dir_all(d.join("r-data.json")).unwrap();
+        // HTML 자리가 비지 않은 폴더라 HTML 이름 바꾸기만 실패 — 옛 원자료가 되돌아와야 한다
+        std::fs::write(d.join("r-data.json"), b"oldjson").unwrap();
+        std::fs::create_dir_all(d.join("q.html").join("x")).unwrap();
+        std::fs::write(d.join("q-data.json"), b"oldq").unwrap();
+        assert!(write_pair(&d.join("q.html"), b"new", Some(b"{}")).is_err());
+        assert_eq!(std::fs::read(d.join("q-data.json")).unwrap(), b"oldq");
+        let junk: Vec<_> = std::fs::read_dir(&d)
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.ends_with(".part") || n.ends_with(".bak"))
+            .collect();
+        assert!(junk.is_empty(), "{junk:?}");
+        let (h, j) = write_pair(&d.join("r"), b"new", Some(b"{}")).unwrap();
+        assert_eq!(h, hp);
+        assert_eq!(std::fs::read(&hp).unwrap(), b"new");
+        assert_eq!(std::fs::read(j.unwrap()).unwrap(), b"{}");
+        let _ = std::fs::remove_dir_all(&d);
+    }
+
+    #[test]
+    fn data_json_sits_next_to_the_report() {
+        let p = data_json_path(Path::new(r"C:\r\storyfirewall-report-20261217-120000.html"));
+        assert_eq!(
+            p,
+            Path::new(r"C:\r\storyfirewall-report-20261217-120000-data.json")
+        );
+        let d = std::env::temp_dir().join(format!("sfrep-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("a-data.json");
+        write_atomic(&f, b"{}").unwrap();
+        write_atomic(&f, b"{\"x\":1}").unwrap(); // 덮어쓰기
+        assert_eq!(std::fs::read(&f).unwrap(), b"{\"x\":1}");
+        assert_eq!(
+            std::fs::read_dir(&d).unwrap().count(),
+            1,
+            "임시 파일이 남지 않는다"
+        );
+        let _ = std::fs::remove_dir_all(&d);
+    }
 
     #[test]
     fn who_keeps_users_once_and_only_public_addresses() {

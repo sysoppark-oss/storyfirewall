@@ -29,14 +29,16 @@ export interface Period { from: number; to: number }
 export type PeriodKind = "today" | "7d" | "30d" | "custom";
 
 export const SOURCE_URL = "https://github.com/sysoppark-oss/storyfirewall";
-/// 고를 수 있는 구역(3.1 의 id·메뉴 순서). 1단계 incidents·blocked·policy, 2단계 summary·network·installs
+/// 고를 수 있는 구역(3.1 의 id·메뉴 순서). 1단계 incidents·blocked·policy, 2단계 summary·network·installs, 3단계 agents·health
 export const SECTIONS = [
   { id: "summary", title: "대시보드 요약" },
   { id: "network", title: "네트워크" },
   { id: "incidents", title: "인시던트" },
   { id: "blocked", title: "차단 기록" },
   { id: "installs", title: "설치 이력" },
+  { id: "agents", title: "AI 에이전트 감시" },
   { id: "policy", title: "정책" },
+  { id: "health", title: "설정 › 진단" },
 ] as const;
 /// 1단계 구역만(예전 시험·기록과의 호환)
 export const SECTIONS_1 = SECTIONS.filter((s) => s.id === "incidents" || s.id === "blocked" || s.id === "policy");
@@ -321,13 +323,14 @@ export function singleIncidentReport(ev: REvent, nowSec: number, version: string
   return makeReport([sec], period, nowSec, version, masked);
 }
 
-export type SaveResult = { ok: true; saved: false } | { ok: true; saved: true; path: string; bytes: number } | { ok: false; message: string };
-/// 코어가 가리기 → HTML → 저장 대화상자 → 쓰기. 대화상자에서 취소하면 saved:false(파일을 남기지 않는다)
-export async function saveReport(r: Report, nowSec: number): Promise<SaveResult> {
+export type SaveResult = { ok: true; saved: false } | { ok: true; saved: true; path: string; bytes: number; jsonPath: string | null; jsonReplaced: boolean } | { ok: false; message: string };
+/// 코어가 가리기 → HTML(+ 원자료 JSON, 2.6) → 저장 대화상자 → 쓰기. 대화상자에서 취소하면 saved:false(파일을 남기지 않는다).
+/// 원자료는 HTML 과 같은 폴더에 "<이름>-data.json" 으로, 가리기를 마친 같은 모형에서 만든다
+export async function saveReport(r: Report, nowSec: number, rawJson = false): Promise<SaveResult> {
   if (!inTauri) return { ok: false, message: "이 화면에서는 보고서를 파일로 저장할 수 없습니다" };
   try {
-    const v = (await invoke("report_save", { model: r, stamp: stampOf(nowSec) })) as { saved?: boolean; path?: string; bytes?: number } | null;
-    return v?.saved === true ? { ok: true, saved: true, path: String(v.path ?? ""), bytes: Number(v.bytes ?? 0) } : { ok: true, saved: false };
+    const v = (await invoke("report_save", { model: r, stamp: stampOf(nowSec), rawJson })) as { saved?: boolean; path?: string; bytes?: number; json_path?: string | null; json_replaced?: boolean } | null;
+    return v?.saved === true ? { ok: true, saved: true, path: String(v.path ?? ""), bytes: Number(v.bytes ?? 0), jsonPath: v.json_path ? String(v.json_path) : null, jsonReplaced: v.json_replaced === true } : { ok: true, saved: false };
   } catch (err) {
     return { ok: false, message: String(err).slice(0, 300) };
   }

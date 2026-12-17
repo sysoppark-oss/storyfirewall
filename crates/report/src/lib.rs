@@ -215,8 +215,8 @@ pub fn render_html(r: &Report) -> String {
     for s in &r.sections {
         h.push_str(&format!("<section><h2>{}</h2>\n", esc(&s.title)));
         let shown = shown_of(s);
-        // 요약 구역(summary)은 건수가 아니라 사실 한 묶음이다 — "1건"으로 적지 않는다(실기 확인 2026-11-28)
-        if s.id == "summary" {
+        // 요약·진단 구역은 건수가 아니라 사실 한 묶음이다 — "1건"으로 적지 않는다(실기 확인 2026-11-28)
+        if s.id == "summary" || s.id == "health" {
         } else if shown < s.count {
             h.push_str(&format!(
                 "<p class=\"note\">전체 {}건 중 상위 {}건</p>\n",

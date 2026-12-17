@@ -4,6 +4,7 @@
 // 넘는 기간이면 "기간 전체가 아니다"라고 먼저 밝힌다(차단 기록 구역의 53차 Q5 와 같은 원칙).
 import { type Block, type Period, type Section, type REvent, MAX_ROWS, when, rfc3339, eventTime } from "./report";
 import { HOW_FOUND, AUTORUN_SCOPE } from "./screens/installs-text";
+import { exeOnly, persistKind } from "./report-safe";
 
 const ftToUnix = (ft: number) => Math.floor((ft - 116444736000000000) / 10000000);
 const n = (x: number) => x.toLocaleString("ko-KR");
@@ -260,18 +261,18 @@ export function installsSection(runs: RInstall[] | null, period: Period, meta: {
     blocks.push({ kind: "table", headers: ["시작", "설치 프로그램", "서명", "인터넷 출신", "만든 실행 파일", "자동 실행 등록"], rows: rows.map((r) => [
       when(ftToUnix(r.start_ts)), r.image, r.signer ? r.signer : "유효한 서명 확인 안 됨", r.origin ?? "", filesText(r), `${n(r.autoruns.length)}건`,
     ]) });
-    const auto = rows.flatMap((r) => r.autoruns.map(([where, target]) => [when(ftToUnix(r.start_ts)), baseName(r.image), where, target]));
+    const auto = rows.flatMap((r) => r.autoruns.map(([where, target]) => [when(ftToUnix(r.start_ts)), baseName(r.image), where, exeOnly(target)]));
     if (auto.length > MAX_ROWS) notes.push(`자동 실행 등록이 ${n(auto.length)}건이라 표에는 ${n(MAX_ROWS)}건만 실었습니다.`);
     if (auto.length) blocks.push({ kind: "heading", text: "자동 실행 등록" }, { kind: "table", headers: ["설치 시작", "설치 프로그램", "등록 위치", "대상"], rows: auto.slice(0, MAX_ROWS) });
-    const pers = rows.flatMap((r) => (r.persistence ?? []).map((p) => [when(ftToUnix(r.start_ts)), baseName(r.image), p]));
+    const pers = rows.flatMap((r) => (r.persistence ?? []).map((p) => [when(ftToUnix(r.start_ts)), baseName(r.image), persistKind(p)]));
     if (pers.length > MAX_ROWS) notes.push(`자리잡기 명령이 ${n(pers.length)}건이라 표에는 ${n(MAX_ROWS)}건만 실었습니다.`);
-    if (pers.length) blocks.push({ kind: "heading", text: "자리잡기 명령(예약 작업·서비스 등록 등)" }, { kind: "table", headers: ["설치 시작", "설치 프로그램", "명령"], rows: pers.slice(0, MAX_ROWS) });
+    if (pers.length) blocks.push({ kind: "heading", text: "자리잡기 명령(예약 작업·서비스 등록 등)" }, { kind: "table", headers: ["설치 시작", "설치 프로그램", "종류"], rows: pers.slice(0, MAX_ROWS) });
     const files = rows.flatMap((r) => r.files.map((f) => [when(ftToUnix(r.start_ts)), baseName(r.image), f]));
     if (files.length) blocks.push({ kind: "heading", text: "만든 실행 파일·스크립트" }, { kind: "table", headers: ["설치 시작", "설치 프로그램", "파일"], rows: files.slice(0, MAX_ROWS) });
     if (files.length > MAX_ROWS) notes.push(`만든 파일이 ${n(files.length)}개라 표에는 ${n(MAX_ROWS)}개만 실었습니다.`);
   }
   return {
     id: "installs", title: "설치 이력", count: rows.length, shown: rows.length, notes, blocks,
-    items: rows.map((r) => ({ started_at: rfc3339(ftToUnix(r.start_ts)), image: r.image, signer: r.signer ?? null, origin: r.origin, files: r.files.length, autoruns: r.autoruns, persistence: r.persistence ?? [], truncated: !!r.truncated && !r.facts_complete })),
+    items: rows.map((r) => ({ started_at: rfc3339(ftToUnix(r.start_ts)), image: r.image, signer: r.signer ?? null, origin: r.origin, files: r.files.length, autoruns: r.autoruns.map(([w, t]) => [w, exeOnly(t)]), persistence: (r.persistence ?? []).map(persistKind), truncated: !!r.truncated && !r.facts_complete })),
   };
 }

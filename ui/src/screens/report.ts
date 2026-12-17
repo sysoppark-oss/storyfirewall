@@ -9,9 +9,11 @@ import {
   periodOf, incidentsSection, blockedSection, policySection, makeReport, saveReport, openReport, reportLog, madeCells,
 } from "../report";
 import { summarySection, networkSection, installsSection, type RHour, type RHealth, type RConn, type RListener, type RInstall } from "../report2";
+import { agentsSection, healthSection, type HealthInput } from "../report3";
+import type { AgentRun } from "./agents-text";
+import { getVersion } from "@tauri-apps/api/app";
 
 /// 뒤 단계에서 넣을 구역(3.3 의 2·3단계) — 고를 수 없다는 것을 보여 준다
-const LATER = ["AI 에이전트 감시", "설정 › 진단"];
 const EVENTS_PAGE = 200;
 const EVENTS_MAX = 2000;
 /// blocked.recent 의 limit 상한(1~1000). 기간 안이 더 많으면 구역 설명에 "N건 가운데 최근 1000건만"이라고 적힌다
@@ -52,7 +54,6 @@ export function reportScreen(): HTMLElement {
     checks.set(s.id, c);
     secBox.append(el("label", "block", c, ` ${s.title}`));
   }
-  secBox.append(el("p", "muted small", `다음 판에서 더합니다: ${LATER.join(", ")}`));
 
   // 2) 기간
   const perBox = el("fieldset", "card");
@@ -85,6 +86,11 @@ export function reportScreen(): HTMLElement {
   mask.checked = true;
   maskBox.append(el("label", "block", mask, " 남에게 보여 줄 수 있게 가리기"));
   maskBox.append(el("p", "muted small", "내부 주소는 ‘내부-1’처럼, PC 이름·사용자 이름은 ‘PC-1’·‘사용자’로, MAC 주소는 앞 절반만 남깁니다. 바깥 목적지 주소와 도메인은 가리지 않습니다 — 보는 사람이 판단할 대상입니다."));
+  // 4) 원자료(2.6): 같은 내용을 프로그램이 읽을 수 있는 JSON 으로 함께. 가리기를 켰으면 원자료도 가린 값이다
+  const raw = el("input");
+  raw.type = "checkbox";
+  raw.checked = false;
+  maskBox.append(el("label", "block", raw, " 원자료(JSON)도 함께 저장"), el("p", "muted small", "같은 폴더에 ‘…-data.json’ 파일을 하나 더 만듭니다. 다른 프로그램으로 합치거나 다시 살펴볼 때 씁니다. 위의 가리기를 그대로 따릅니다."));
 
   const out = el("div", "report-out");
   out.setAttribute("role", "status");
@@ -167,7 +173,7 @@ export function reportScreen(): HTMLElement {
         sections.push(sec);
       }
       say("저장 위치를 골라 주세요…");
-      const r = await saveReport(makeReport(sections, period, now, state.serverVersion || "판 모름", mask.checked), now);
+      const r = await saveReport(makeReport(sections, period, now, state.serverVersion || "판 모름", mask.checked), now, raw.checked);
       // 성공이든 실패든 코어가 기록을 남겼다 — 펼쳐져 있으면 새로 읽는다
       if (made.open) void loadMade();
       if (!r.ok) return say(`보고서를 만들지 못했습니다: ${r.message}`, "error");
@@ -177,6 +183,8 @@ export function reportScreen(): HTMLElement {
       out.replaceChildren(
         el("p", "ok", `저장했습니다 (${Math.max(1, Math.round(r.bytes / 1024))} KB, ${mask.checked ? "가리기 켬" : "가리기 끔"})`),
         el("p", "mono", r.path),
+        ...(r.jsonPath ? [el("p", "mono", r.jsonPath)] : []),
+        ...(r.jsonReplaced ? [el("p", "muted", "같은 이름의 원자료(JSON) 파일이 있어 새것으로 바꿨습니다.")] : []),
         ...warns.map((w) => el("p", "warn small", w)),
         el("div", "actions", button("열기", () => open("file"), "btn primary"), button("폴더 열기", () => open("folder"), "btn")),
         note,
@@ -206,6 +214,7 @@ const CONN_LIMIT = 1000;
 /// traffic.hourly·installs.list 의 상한: 30일
 const DAYS_30 = 30 * 86400;
 const INSTALLS_LIMIT = 100;
+const AGENTS_LIMIT = 50;
 function sharedEvents(s: Shared, alive: () => boolean, warns: string[]) {
   if (!s.events) s.events = collectEvents(alive).then((got) => {
     if (got.error) warns.push(`인시던트 목록을 끝까지 받지 못했습니다(${got.error}). 받은 ${got.events.length}건만 실었습니다.`);
@@ -257,6 +266,21 @@ async function collect(id: SectionId, period: Period, now: number, alive: () => 
     const [cn, ls] = await Promise.all([sharedConns(shared, period, now, warns), rpc<{ items: RListener[] }>("listeners.list", {})]);
     if (!ls.ok) warns.push(`듣는 포트 목록을 받지 못했습니다(${ls.error.message}).`);
     return networkSection(cn.items, ls.ok ? ls.result.items ?? [] : null, period, { connsFrom: cn.from, capped: cn.capped, windowed: cn.windowed });
+  }
+  if (id === "agents") {
+    // 서비스 범위 1~7일, 50번까지(agents.list 검증)
+    const days = Math.min(7, Math.max(1, Math.ceil((now - period.from) / 86400)));
+    const r = await rpc<{ ready: boolean; items: AgentRun[]; total?: number }>("agents.list", { days, limit: AGENTS_LIMIT });
+    if (!r.ok) warns.push(`AI 도구 목록을 받지 못했습니다(${r.error.message}).`);
+    return agentsSection({
+      items: r.ok ? r.result.items ?? [] : null, ready: r.ok ? r.result.ready !== false : true,
+      total: r.ok ? r.result.total ?? null : null, coverFrom: now - days * 86400, limit: AGENTS_LIMIT,
+    }, period);
+  }
+  if (id === "health") {
+    const [h, ui] = await Promise.all([rpc<HealthInput>("collector.health", {}), getVersion().catch(() => "")]);
+    if (!h.ok) warns.push(`수집기 상태를 받지 못했습니다(${h.error.message}).`);
+    return healthSection(h.ok ? h.result : null, { uiVersion: ui, serviceVersion: state.serverVersion || null });
   }
   if (id === "installs") {
     const days = Math.min(30, Math.max(1, Math.ceil((now - period.from) / 86400)));
