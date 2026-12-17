@@ -13,6 +13,23 @@
   WriteRegStr HKLM "SOFTWARE\Antioch\Modules\storyfirewall" "Api" "1.0"
 !macroend
 
+;  안디옥 언어(통합 설계 11.9, docs/proposals/word/README.md "언어 선택"): 설치 첫 장에서 고른 설치 언어($LANGUAGE)를
+;  말씀 언어(WordLang)·화면 언어(UiLang)로 HKLM\SOFTWARE\Antioch 에 쓴다. 모든 안디옥 프로그램이 함께 읽고, 설정에서 바꾸면 HKCU 가 앞선다.
+;  목록에는 말씀 자료가 실린 언어만(languages = Korean, English). 값은 내장 목록과 글자 비교만 하는 자료다(wordlang.rs).
+;  조용한 설치(/S — 업그레이드·개발판 자동 설치)는 고르는 창이 없으므로 이미 있는 값을 덮지 않는다(없을 때만 OS 언어로 쓴다).
+!macro SF_LANG_SET
+  StrCpy $R6 "en"
+  StrCmp $LANGUAGE "1042" 0 +2
+    StrCpy $R6 "ko"
+  IfSilent 0 sf_lang_write
+    ReadRegStr $R5 HKLM "SOFTWARE\Antioch" "WordLang"
+    StrCmp $R5 "" sf_lang_write sf_lang_done
+  sf_lang_write:
+  WriteRegStr HKLM "SOFTWARE\Antioch" "WordLang" $R6
+  WriteRegStr HKLM "SOFTWARE\Antioch" "UiLang" $R6
+  sf_lang_done:
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
   ; L049: 로그온 때 Run 키로 뜬 트레이 UI(사용자 세션)가 있으면 템플릿의 "실행 중인 앱" 확인이 /S 에서 설치를 중단(exit 2)한다.
   ;  이 훅은 그 확인보다 먼저 돈다(노트북 install-21: 훅의 svc stop 은 실행됐고 그 뒤 exit 2). 업그레이드 전에 UI 를 끈다.
@@ -40,6 +57,8 @@
   ; 안디옥 슬롯 등록부(통합 설계 0.15판 8.1 "첫 연동", 8.3 의 1번): 다른 랙 구성원(NetX)이 이 값으로 우리를 확인한다.
   ;  Exe = 파이프를 여는 쪽(서비스), ClientExe = 남에게 접속하는 쪽(화면). HKLM 은 관리자만 쓸 수 있다.
   !insertmacro SF_RACK_SET
+  ; 설치 첫 장에서 고른 언어 → 말씀·화면 언어
+  !insertmacro SF_LANG_SET
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL

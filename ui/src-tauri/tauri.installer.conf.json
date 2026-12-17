@@ -20,7 +20,7 @@
           "Korean",
           "English"
         ],
-        "displayLanguageSelector": false
+        "displayLanguageSelector": true
       }
     },
     "resources": {
