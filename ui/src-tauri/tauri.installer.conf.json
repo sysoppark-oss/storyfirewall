@@ -17,8 +17,8 @@
         "installMode": "perMachine",
         "installerHooks": "installer-hooks.nsh",
         "languages": [
-          "Korean",
-          "English"
+          "English",
+          "Korean"
         ],
         "displayLanguageSelector": true
       }

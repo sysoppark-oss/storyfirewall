@@ -16,12 +16,16 @@
 ;  안디옥 언어(통합 설계 11.9, docs/proposals/word/README.md "언어 선택"): 설치 첫 장에서 고른 설치 언어($LANGUAGE)를
 ;  말씀 언어(WordLang)·화면 언어(UiLang)로 HKLM\SOFTWARE\Antioch 에 쓴다. 모든 안디옥 프로그램이 함께 읽고, 설정에서 바꾸면 HKCU 가 앞선다.
 ;  목록에는 말씀 자료가 실린 언어만(languages = Korean, English). 값은 내장 목록과 글자 비교만 하는 자료다(wordlang.rs).
-;  조용한 설치(/S — 업그레이드·개발판 자동 설치)는 고르는 창이 없으므로 이미 있는 값을 덮지 않는다(없을 때만 OS 언어로 쓴다).
+;  조용한 설치(/S)·자동 업데이트(/P)는 이미 있는 값을 덮지 않는다(없을 때만 OS 언어로 쓴다).
+;  languages 는 English 가 첫째 — OS 언어가 목록에 없으면 영어가 기본(읽는 쪽 순서 "OS 언어 → en → ko"와 같게).
 !macro SF_LANG_SET
   StrCpy $R6 "en"
   StrCmp $LANGUAGE "1042" 0 +2
     StrCpy $R6 "ko"
-  IfSilent 0 sf_lang_write
+  ; 자동 업데이트(/P, $PassiveMode = 1 — Tauri 템플릿 변수)도 조용한 설치처럼 있는 값을 덮지 않는다(검수 지적: 다른 프로그램에서 고른 값을 덮음)
+  StrCmp $PassiveMode 1 sf_lang_keep
+  IfSilent sf_lang_keep sf_lang_write
+  sf_lang_keep:
     ReadRegStr $R5 HKLM "SOFTWARE\Antioch" "WordLang"
     StrCmp $R5 "" sf_lang_write sf_lang_done
   sf_lang_write:
