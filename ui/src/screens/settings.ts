@@ -1,5 +1,5 @@
 import { mutation, rpc } from "../rpc";
-import { churchBlock, dedicationBlock, WORD_LANGS, wordLang, saveWordLang, type WordLang } from "../word";
+import { churchBlock, dedicationBlock, WORD_LANGS, wordLang, saveWordLang, pcDefaultLang, type WordLang } from "../word";
 import { el, ext, button, errorBox, clear, term } from "../ui";
 import { state } from "../state";
 import { loadTheme, setTheme, type Theme } from "../theme";
@@ -267,6 +267,7 @@ export function settings(args: Record<string, unknown> = {}): HTMLElement {
         return;
       }
       langNote.textContent = "";
+      showPcNote();
       // 헌정 문구와 교회 안내를 고른 언어의 파일로 다시 넣는다(구절은 다음 화면부터 그 언어)
       const next = dedicationBlock();
       dedication.replaceWith(next);
@@ -276,7 +277,16 @@ export function settings(args: Record<string, unknown> = {}): HTMLElement {
     });
   });
   const langRow = el("label", "word-lang-row", "말씀 언어 · Scripture language ", langSel, langNote);
-  const about = el("section", "card word-about", el("h3", undefined, "정보"), langRow, dedication, el("div", "word-actions", churchBtn), church);
+  // 설치 때 고른 언어(이 PC 기본값)와 이 사용자가 설정에서 고른 언어가 다르면 알린다 — 설정 값이 앞선다(설치 언어 검수 지적)
+  const pcNote = el("p", "muted small");
+  const showPcNote = () => {
+    const d = pcDefaultLang();
+    const name = (id: string) => WORD_LANGS.find((l) => l.id === id)?.name ?? id;
+    pcNote.textContent = d && d !== wordLang() ? `이 PC 기본값(설치 때 고른 언어)은 ${name(d)}입니다. 이 사용자는 여기서 고른 언어를 씁니다.` : "";
+    pcNote.hidden = !pcNote.textContent;
+  };
+  showPcNote();
+  const about = el("section", "card word-about", el("h3", undefined, "정보"), langRow, pcNote, dedication, el("div", "word-actions", churchBtn), church);
   const updateTab = el("div", "form",
     el("p", undefined, `보호 서비스 ${state.serverVersion || "—"}판`),
     upLine,

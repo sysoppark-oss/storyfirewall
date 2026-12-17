@@ -33,6 +33,9 @@ function makePack(word: { version: string; verses: unknown }, dedication: string
 const PACKS: Record<WordLang, Pack> = { ko: makePack(WORD, DEDICATION, CHURCH), en: makePack(WORD_EN, DEDICATION_EN, CHURCH_EN) };
 
 let current: WordLang = "ko";
+/// 이 PC 기본값(설치 때 고른 언어, HKLM). 없거나 목록에 없으면 null
+let pcDefault: WordLang | null = null;
+export const pcDefaultLang = (): WordLang | null => pcDefault;
 /** 지금 말씀 언어 */
 export const wordLang = (): WordLang => current;
 export function setWordLangLocal(l: WordLang): void { current = l; }
@@ -60,6 +63,7 @@ export async function initWordLang(): Promise<WordLang> {
   try {
     const v = (await invoke("word_lang_get")) as { hkcu?: unknown; hklm?: unknown } | null;
     current = pickWordLang(v?.hkcu, v?.hklm, navigator.language);
+    pcDefault = isLang(v?.hklm) ? v.hklm : null;
   } catch {
     current = pickWordLang(null, null, navigator.language);
   }
