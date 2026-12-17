@@ -298,7 +298,7 @@ fn assess_file(
         .attr("host_url")
         .and_then(|v| v.as_str().map(|s| s.to_string()))
         .map(|u| graph::ingest::host_of(&u))
-        .filter(|h| !h.is_empty());
+        .filter(|h| !h.is_empty() && h != "(unknown)");
     let pid = p.attr("pid").and_then(|v| v.as_u64()).unwrap_or(0) as u32;
     let create_ft = p
         .key

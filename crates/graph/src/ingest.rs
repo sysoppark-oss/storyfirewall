@@ -1045,9 +1045,36 @@ pub fn normalize_ip(s: &str) -> String {
     }
 }
 
+/// URL 의 호스트(포트 포함)만. `아이디:암호@`, 경로, `?쿼리`, `#조각`은 버린다 — 도메인 칸 이름·키가 되고 화면·보고서에
+/// 그대로 보이므로 비밀 값이 남으면 안 된다(보고서 마인드맵 검수 지적). 호스트가 비면 "(unknown)"
 pub fn host_of(url: &str) -> String {
-    let s = url.split("://").nth(1).unwrap_or(url);
-    s.split('/').next().unwrap_or(s).to_string()
+    let s = url.split_once("://").map_or(url, |(_, rest)| rest);
+    let s = s.split(['/', '?', '#', '\\']).next().unwrap_or("");
+    let s = s.rsplit_once('@').map_or(s, |(_, host)| host);
+    if s.trim().is_empty() {
+        "(unknown)".into()
+    } else {
+        s.to_string()
+    }
+}
+
+#[cfg(test)]
+mod host_of_tests {
+    use super::host_of;
+
+    #[test]
+    fn secrets_in_urls_do_not_reach_the_host() {
+        assert_eq!(
+            host_of("https://user:hunter2@evil.example/x"),
+            "evil.example"
+        );
+        assert_eq!(host_of("https://evil.example?token=abc"), "evil.example");
+        assert_eq!(host_of("https://evil.example#tok"), "evil.example");
+        assert_eq!(host_of("http://evil.example:8080/a?b"), "evil.example:8080");
+        assert_eq!(host_of("file:///C:/x/y.exe"), "(unknown)");
+        assert_eq!(host_of("about:internet"), "about:internet");
+        assert_eq!(host_of("https://a.example/p@q"), "a.example");
+    }
 }
 
 #[cfg(test)]
