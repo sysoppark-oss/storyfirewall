@@ -4,7 +4,7 @@ PASS  ui exe in Program Files
 PASS  svc exe in Program Files
 PASS  geo data installed
 PASS  service running after install (Running)
-status: state=4 published=\\.\pipe\story-firewall-0fbf6ae4220a49d6b6097e68e9853a37 wfp_filters=0 data_dir=C:\ProgramData\StoryFirewall owner_trusted=true exe_version=0.1.6
+status: state=4 published=\\.\pipe\story-firewall-6e3f79205f9a4f9ead2acc1d5dec529f wfp_filters=0 data_dir=C:\ProgramData\StoryFirewall owner_trusted=true exe_version=0.1.6
 
 PASS  pipe name published
 PASS  data dir owner trusted
@@ -12,6 +12,9 @@ PASS  HKLM Run --tray ("C:\Program Files\Story Firewall\story-firewall-ui.exe" -
 PASS  rack Exe = service exe (C:\Program Files\Story Firewall\story-firewall-svc.exe)
 PASS  rack ClientExe = ui exe (C:\Program Files\Story Firewall\story-firewall-ui.exe)
 PASS  rack Kind/Api (service 1.0)
+PASS  rack slot in 64-bit view (Exe=C:\Program Files\Story Firewall\story-firewall-svc.exe)
+PASS  rack slot NOT in 32-bit view (WOW6432Node)
+shell is64=True
 PASS  users cannot write install dir
 PASS  start mode auto (Auto)
 PASS  service path in Program Files ("C:\Program Files\Story Firewall\story-firewall-svc.exe" run)
@@ -27,8 +30,8 @@ reinstall exit=0
 during upgrade: samples=38 min=2
 PASS  filters never dropped during upgrade (min=2, before=2)
 PASS  service running after reinstall
-service pid before=8000 after=6628 (restarted = files replaced)
-status: state=4 published=\\.\pipe\story-firewall-1dde3d17b537491bb0aae5fe87ccbc59 wfp_filters=2 data_dir=C:\ProgramData\StoryFirewall owner_trusted=true exe_version=0.1.6
+service pid before=2612 after=4492 (restarted = files replaced)
+status: state=4 published=\\.\pipe\story-firewall-dc6c613f5b5243b38349df0ea783d311 wfp_filters=2 data_dir=C:\ProgramData\StoryFirewall owner_trusted=true exe_version=0.1.6
 
 PASS  same filter count after upgrade + restart reconcile
 uninstall exit=0
@@ -41,4 +44,5 @@ PASS  pipe name unpublished
 PASS  no WFP filters left
 PASS  data kept on silent uninstall
 PASS  rack registry entry removed on uninstall
+PASS  no rack slot left in 32-bit view after uninstall
 assert: 0 failed
