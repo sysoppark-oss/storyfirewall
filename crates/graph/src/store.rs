@@ -728,21 +728,62 @@ impl Drop for WriteTx<'_> {
 }
 
 /// 한 번 정리(2026-12-17): 예전 판은 다운로드 출처 URL 을 원문 그대로 저장했다 — 아이디:암호@·쿼리 토큰이 출신 기록(origins),
-/// 파일 노드 attrs 의 host_url, 도메인 칸의 키·이름에 남아 화면·보고서로 나갈 수 있다. 지금 판의 규칙(ingest::redact_url·host_of)으로 고친다.
-/// 도메인 칸은 고친 이름의 칸이 이미 있으면 선·하루 요약을 그 칸으로 옮기고 옛 칸을 지운다. 원시 기록(7일 보관)은 건드리지 않는다
+/// 파일 노드 attrs 의 host_url, 다운로드 출처 도메인 칸의 키·이름, 첫 실행 감시(first_run_watch.host)에 남아 화면·보고서·알림으로
+/// 나갈 수 있다. 지금 판의 규칙(ingest::redact_url·host_of)으로 고친다.
+/// - 서비스는 시작 때 여러 연결이 동시에 연다 → 전체를 `BEGIN IMMEDIATE` 한 건으로 묶고 안에서 표시를 다시 본다(검수 지적: 경합 UNIQUE 위반)
+/// - 도메인 칸은 **다운로드 선(downloaded)을 내보내는 칸만** 고친다(DNS·mDNS 로 생긴 칸은 키 모양이 달라도 건드리지 않는다)
+/// - 고친 이름의 칸이 이미 있으면 선·하루 요약(횟수 합침)을 그 칸으로 옮기고 옛 칸을 지운다
+/// - 원시 기록(7일 보관)은 건드리지 않는다
 fn redact_old_urls(conn: &Connection) -> Result<()> {
-    use crate::ingest::{host_of, redact_url};
-    let done: bool = conn
-        .query_row(
+    let done = |c: &Connection| -> Result<bool> {
+        Ok(c.query_row(
             "SELECT 1 FROM meta WHERE key = 'fix_url_redact'",
             [],
             |_| Ok(true),
         )
         .optional()?
-        .unwrap_or(false);
-    if done {
+        .unwrap_or(false))
+    };
+    if done(conn)? {
         return Ok(());
     }
+    conn.execute_batch("BEGIN IMMEDIATE")?;
+    let r = (|| -> Result<()> {
+        if done(conn)? {
+            return Ok(());
+        }
+        redact_old_urls_tx(conn)?;
+        conn.execute(
+            "INSERT OR IGNORE INTO meta(key, value) VALUES ('fix_url_redact', '1')",
+            [],
+        )?;
+        Ok(())
+    })();
+    match r {
+        Ok(()) => {
+            conn.execute_batch("COMMIT")?;
+            Ok(())
+        }
+        Err(e) => {
+            let _ = conn.execute_batch("ROLLBACK");
+            Err(e)
+        }
+    }
+}
+
+fn table_exists(conn: &Connection, name: &str) -> Result<bool> {
+    Ok(conn
+        .query_row(
+            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?1",
+            params![name],
+            |_| Ok(true),
+        )
+        .optional()?
+        .unwrap_or(false))
+}
+
+fn redact_old_urls_tx(conn: &Connection) -> Result<()> {
+    use crate::ingest::{host_of, redact_url};
     let dirty = |u: &str| u.contains(['@', '?', '#']);
     // 1) 출신 기록
     let rows: Vec<(i64, Option<String>, Option<String>)> = {
@@ -762,11 +803,11 @@ fn redact_old_urls(conn: &Connection) -> Result<()> {
             )?;
         }
     }
-    // 2) 파일 노드 attrs 의 host_url
+    // 2) 파일 노드 attrs 의 host_url(다운로드한 파일만 — 출신 기록이 있는 칸)
     let rows: Vec<(i64, String)> = {
         let mut st = conn.prepare(
-            "SELECT id, json_extract(attrs_json, '$.host_url') FROM nodes
-             WHERE kind = 'file' AND json_valid(attrs_json) AND json_type(attrs_json, '$.host_url') = 'text'",
+            "SELECT n.id, json_extract(n.attrs_json, '$.host_url') FROM origins o JOIN nodes n ON n.id = o.file_node
+             WHERE json_valid(n.attrs_json) AND json_type(n.attrs_json, '$.host_url') = 'text'",
         )?;
         let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         it.collect::<std::result::Result<_, _>>()?
@@ -779,26 +820,22 @@ fn redact_old_urls(conn: &Connection) -> Result<()> {
             )?;
         }
     }
-    // 3) 다운로드 출처 도메인 칸(키에 '@'·'?'·'#'·'/' 가 든 것만 — DNS 로 생긴 칸은 그런 글자가 없다)
+    // 3) 다운로드 출처 도메인 칸: 옛 키는 "스킴 없는 권한 부분"(`user:pw@host`, `host?tok`, `Host:8080`) —
+    //    스킴을 붙여 지금 규칙으로 호스트를 뽑고, 다르면 고친다
     let rows: Vec<(i64, String)> = {
         let mut st = conn.prepare(
-            "SELECT id, key FROM nodes WHERE kind = 'domain'
-             AND (instr(key, '@') > 0 OR instr(key, '?') > 0 OR instr(key, '#') > 0 OR instr(key, '/') > 0)",
+            "SELECT DISTINCT n.id, n.key FROM edges e JOIN nodes n ON n.id = e.src
+             WHERE e.rel = 'downloaded' AND n.kind = 'domain'",
         )?;
         let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
         it.collect::<std::result::Result<_, _>>()?
     };
-    let has_summary: bool = conn
-        .query_row(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'daily_summary'",
-            [],
-            |_| Ok(true),
-        )
-        .optional()?
-        .unwrap_or(false);
+    let has_summary = table_exists(conn, "daily_summary")?;
     for (old, key) in rows {
-        // 옛 키는 "스킴 없는 권한 부분"(`user:pw@host`, `host?tok`) — 스킴을 붙여 같은 규칙으로 호스트만 뽑는다
         let host = host_of(&format!("x://{key}"));
+        if host == key {
+            continue;
+        }
         let existing: Option<i64> = conn
             .query_row(
                 "SELECT id FROM nodes WHERE kind = 'domain' AND key = ?1",
@@ -813,7 +850,7 @@ fn redact_old_urls(conn: &Connection) -> Result<()> {
                     params![old, host],
                 )?;
             }
-            Some(new) if new != old => {
+            Some(new) => {
                 conn.execute(
                     "UPDATE edges SET src = ?2 WHERE src = ?1",
                     params![old, new],
@@ -823,27 +860,52 @@ fn redact_old_urls(conn: &Connection) -> Result<()> {
                     params![old, new],
                 )?;
                 if has_summary {
-                    conn.execute(
-                        "UPDATE OR IGNORE daily_summary SET src = ?2 WHERE src = ?1",
-                        params![old, new],
-                    )?;
-                    conn.execute(
-                        "UPDATE OR IGNORE daily_summary SET dst = ?2 WHERE dst = ?1",
-                        params![old, new],
-                    )?;
-                    conn.execute(
-                        "DELETE FROM daily_summary WHERE src = ?1 OR dst = ?1",
-                        params![old],
-                    )?;
+                    // 같은 (날, 칸, 선) 줄이 있으면 횟수를 더하고 처음·마지막 시각을 넓힌다
+                    for (col, other) in [("src", "dst"), ("dst", "src")] {
+                        conn.execute(
+                            &format!(
+                                "INSERT INTO daily_summary(day, src, dst, rel, count, first_ts, last_ts)
+                                 SELECT day, {sel}, rel, count, first_ts, last_ts FROM daily_summary WHERE {col} = ?1
+                                 ON CONFLICT(day, src, dst, rel) DO UPDATE SET
+                                   count = count + excluded.count,
+                                   first_ts = min(first_ts, excluded.first_ts),
+                                   last_ts = max(last_ts, excluded.last_ts)",
+                                sel = if col == "src" {
+                                    format!("?2, {other}")
+                                } else {
+                                    format!("{other}, ?2")
+                                }
+                            ),
+                            params![old, new],
+                        )?;
+                        conn.execute(
+                            &format!("DELETE FROM daily_summary WHERE {col} = ?1"),
+                            params![old],
+                        )?;
+                    }
                 }
                 conn.execute("DELETE FROM nodes WHERE id = ?1", params![old])?;
             }
-            Some(_) => {}
         }
     }
-    conn.execute(
-        "INSERT OR IGNORE INTO meta(key, value) VALUES ('fix_url_redact', '1')",
-        [],
-    )?;
+    // 4) 첫 실행 감시의 출처 호스트(서비스 표 — 있을 때만)
+    if table_exists(conn, "first_run_watch")? {
+        let rows: Vec<(String, String)> = {
+            let mut st =
+                conn.prepare("SELECT file_key, host FROM first_run_watch WHERE host IS NOT NULL")?;
+            let it = st.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?;
+            it.collect::<std::result::Result<_, _>>()?
+        };
+        for (k, h) in rows {
+            let fixed = host_of(&format!("x://{h}"));
+            if fixed != h {
+                let v: Option<String> = (fixed != "(unknown)").then_some(fixed);
+                conn.execute(
+                    "UPDATE first_run_watch SET host = ?2 WHERE file_key = ?1",
+                    params![k, v],
+                )?;
+            }
+        }
+    }
     Ok(())
 }
