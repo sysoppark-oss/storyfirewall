@@ -25,18 +25,18 @@ warning: variable does not need to be mutable
 
 warning: `svc` (test "reader") generated 1 warning (run `cargo fix --test "reader" -p svc` to apply 1 suggestion)
    Compiling decoy v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\decoy)
-    Finished `release` profile [optimized] target(s) in 1m 38s
-     Running unittests src\lib.rs (target\release\build\api/432f48df595dbb7c\out\api-432f48df595dbb7c.exe)
+    Finished `release` profile [optimized] target(s) in 1m 48s
+     Running unittests src\lib.rs (target\release\build\api/b8c114abb5d5bbad\out\api-b8c114abb5d5bbad.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\messages.rs (target\release\build\api/cdd1299897ad93cb\out\messages-cdd1299897ad93cb.exe)
+     Running tests\messages.rs (target\release\build\api/cf7e696a417c7d81\out\messages-cf7e696a417c7d81.exe)
 
 running 10 tests
-test first_run_watch_settings_are_validated ... ok
 test method_table_roles_and_idempotency_keys ... ok
+test first_run_watch_settings_are_validated ... ok
 test error_codes_roundtrip_and_response_lines ... ok
 test change_stage_validates_inner_method_and_params ... ok
 test omitted_cursor_defaults_to_page_max_both_ways ... ok
@@ -48,24 +48,24 @@ test request_envelope_parses_and_rejects_bad_shapes ... ok
 
 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\release\build\b2/649e4afd8d9f05d0\out\b2-649e4afd8d9f05d0.exe)
+     Running unittests src\lib.rs (target\release\build\b2/a6c59784072a854a\out\b2-a6c59784072a854a.exe)
 
 running 5 tests
 test tests::path_tail_unifies_device_and_drive_forms ... ok
 test tests::our_payloads_map_to_keys_via_real_event_serialization ... ok
 test tests::compare_counts_matches_misses_tolerance_and_exclusions ... ok
-test tests::sysmon_etw_clock_skew_is_estimated_and_corrected ... ok
 test tests::utc_parse_matches_filetime_epoch_contact ... ok
+test tests::sysmon_etw_clock_skew_is_estimated_and_corrected ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\bin\b2-compare.rs (target\release\build\b2/07dfae4b4f239a40\out\b2_compare-07dfae4b4f239a40.exe)
+     Running unittests src\bin\b2-compare.rs (target\release\build\b2/48ad69bd7b1328f9\out\b2_compare-48ad69bd7b1328f9.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\main.rs (target\release\build\board/68303bab5db62bba\out\sf_board-68303bab5db62bba.exe)
+     Running unittests src\main.rs (target\release\build\board/5029a5057fa1a718\out\sf_board-5029a5057fa1a718.exe)
 
 running 7 tests
 test data::tests::beat ... ok
@@ -78,7 +78,7 @@ test tests::stamps ... ok
 
 test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\release\build\collector/a186526213c5bfca\out\collector-a186526213c5bfca.exe)
+     Running unittests src\lib.rs (target\release\build\collector/2231fcb9bc41adad\out\collector-2231fcb9bc41adad.exe)
 
 running 12 tests
 test cmdline::tests::original_name_normalized ... ok
@@ -94,15 +94,15 @@ test qpc::tests::needs_pair_spacing_and_bounds ... ok
 test svcreg::tests::new_names_and_image_path_swaps ... ok
 test cmdline::tests::rendezvous_memory_cap ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running unittests src\bin\collector-poc.rs (target\release\build\collector/f3f70d06d0bd24aa\out\collector_poc-f3f70d06d0bd24aa.exe)
+     Running unittests src\bin\collector-poc.rs (target\release\build\collector/4b1e208e3c479074\out\collector_poc-4b1e208e3c479074.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\release\build\decoy/48cd474cd5fc8982\out\decoy-48cd474cd5fc8982.exe)
+     Running unittests src\lib.rs (target\release\build\decoy/9ce017a723895f72\out\decoy-9ce017a723895f72.exe)
 
 running 6 tests
 test tests::retires_registration_when_real_install_seen ... ok
@@ -112,9 +112,9 @@ test tests::creates_then_ours_then_discovered ... ok
 test tests::retires_when_real_program_moves_in ... ok
 test tests::marker_name_is_plausible_and_legacy_marker_migrates ... ok
 
-test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running unittests src\lib.rs (target\release\build\dsl/b1699f35e12c30b6\out\dsl-b1699f35e12c30b6.exe)
+     Running unittests src\lib.rs (target\release\build\dsl/33947617282bb0df\out\dsl-33947617282bb0df.exe)
 
 running 2 tests
 test ranges::tests::internet_v4_excludes_private_and_covers_rest ... ok
@@ -122,31 +122,31 @@ test ranges::tests::parses_cidr ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\dsl.rs (target\release\build\dsl/62abfdde4e79d6b9\out\dsl-62abfdde4e79d6b9.exe)
+     Running tests\dsl.rs (target\release\build\dsl/fd0c34f86d86be6f\out\dsl-fd0c34f86d86be6f.exe)
 
 running 12 tests
-test fake_svchost_descendant_is_blocked_not_excluded ... ok
-test descendants_hash_mismatch_is_rejected ... ok
 test acl_rules_expand_with_order_local_ip_interface_icmp ... ok
+test descendants_hash_mismatch_is_rejected ... ok
+test fake_svchost_descendant_is_blocked_not_excluded ... ok
 test acl_rejects_bad_combinations ... ok
-test rejects_service_only_fields_and_unknown_fields ... ok
 test midnight_wrap_and_rule5_conflict ... ok
-test rule8_auto_excludes_loopback_dhcp_icmp ... ok
 test rule1_format_errors ... ok
+test rule8_auto_excludes_loopback_dhcp_icmp ... ok
+test rejects_service_only_fields_and_unknown_fields ... ok
 test rules_2_3_9_need_ack_and_ack_clears_them ... ok
-test spec_examples_parse_validate_expand ... ok
 test system_image_requires_system_directory ... ok
+test spec_examples_parse_validate_expand ... ok
 test yaml_alias_bomb_does_not_explode ... ok
 
 test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running unittests src\lib.rs (target\release\build\engine/2baedfe52a2aa2ba\out\engine-2baedfe52a2aa2ba.exe)
+     Running unittests src\lib.rs (target\release\build\engine/a54dda9a98b07d4b\out\engine-a54dda9a98b07d4b.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\engine.rs (target\release\build\engine/548289e268e737b6\out\engine-548289e268e737b6.exe)
+     Running tests\engine.rs (target\release\build\engine/87a2ee556e58b471\out\engine-87a2ee556e58b471.exe)
 
 running 27 tests
 test backend_failure_leaves_nothing ... ok
@@ -157,8 +157,8 @@ test confirm_deadline_is_utc_and_schedule_uses_local_time ... ok
 test cut_source_with_explicit_list_fills_new_children ... ok
 test confirm_window_uses_monotonic_clock ... ok
 test emergency_extend_moves_only_expiry ... ok
-test excluded_system_turns_into_address_blocks_with_ttl_and_release ... ok
 test expiry_removes_and_notifies ... ok
+test excluded_system_turns_into_address_blocks_with_ttl_and_release ... ok
 test legacy_db_gets_filter_key_column_and_keys_filled ... ok
 test history_tables_have_physical_caps ... ok
 test needs_ack_then_ack_and_guard_rejects ... ok
@@ -177,32 +177,34 @@ test reconcile_rebinds_interface_filters_to_current_luid ... ok
 test restart_rolls_back_unconfirmed_policies ... ok
 test reconcile_restores_missing_and_removes_orphans ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.35s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.00s
 
-     Running unittests src\lib.rs (target\release\build\geo/1738a9c0c47d3e87\out\geo-1738a9c0c47d3e87.exe)
+     Running unittests src\lib.rs (target\release\build\geo/824554d6c1664b91\out\geo-824554d6c1664b91.exe)
 
 running 5 tests
 test tests::classifies_non_country_addresses_seen_on_the_laptop ... ok
 test tests::korean_names_and_label_format ... ok
 test tests::real_dbip_files_decode_country_and_asn ... ok
-test tests::without_db_public_has_no_country_and_label_falls_back ... ok
 test tests::missing_db_files_are_reported_not_fatal ... ok
+test tests::without_db_public_has_no_country_and_label_falls_back ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\release\build\graph/114b96a9f34095a3\out\graph-114b96a9f34095a3.exe)
+     Running unittests src\lib.rs (target\release\build\graph/1c5a93cf3fa7578a\out\graph-1c5a93cf3fa7578a.exe)
 
-running 29 tests
+running 31 tests
 test agent::tests::names_and_markers ... ok
-test ingest::normalize_tests::ip_forms_converge ... ok
+test ingest::host_of_tests::redact_url_keeps_path_drops_secrets ... ok
+test ingest::host_of_tests::secrets_in_urls_do_not_reach_the_host ... ok
 test install::silent_tests::keeps_only_silent_switches ... ok
+test ingest::normalize_tests::ip_forms_converge ... ok
 test install::tests::installer_names ... ok
+test hash::tests::known_vector_and_missing_file ... ok
 test install::tests::persistence_from_commands_and_tools ... ok
 test remote::tests::counter_reset_does_not_fake_burst ... ok
 test remote::tests::idle_relay_is_not_a_session ... ok
-test hash::tests::known_vector_and_missing_file ... ok
-test remote::tests::process_exit_ends_session ... ok
 test ledger::tests::ledger_rules ... ok
+test remote::tests::process_exit_ends_session ... ok
 test remote::tests::screen_streaming_starts_and_ends ... ok
 test remote::tests::signer_fallback_only_for_remote_vendors ... ok
 test remote::tests::tool_names ... ok
@@ -214,8 +216,8 @@ test udp_flow::tests::a_clock_step_backwards_starts_over ... ok
 test udp_flow::tests::a_pause_of_idle_or_longer_starts_a_new_connection ... ok
 test udp_flow::tests::different_process_port_address_or_domain_are_different_flows ... ok
 test udp_flow::tests::nothing_is_remembered_until_the_edge_is_stored ... ok
-test udp_flow::tests::a_continuous_flow_is_one_connection_until_refresh ... ok
 test vault::tests::browser_needs_name_and_install_dir ... ok
+test udp_flow::tests::a_continuous_flow_is_one_connection_until_refresh ... ok
 test vault::tests::debug_flags_are_kept_and_the_rest_dropped ... ok
 test vault::tests::decoy_candidates ... ok
 test vault::tests::shadow_copy_and_long_path_prefix_are_still_vault_files ... ok
@@ -223,9 +225,9 @@ test vault::tests::vault_files_are_classified ... ok
 test udp_flow::tests::shrinking_leaves_headroom ... ok
 test udp_flow::tests::many_destinations_never_hide_a_connection_and_memory_is_bounded ... ok
 
-test result: ok. 29 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running tests\agent.rs (target\release\build\graph/f240ea094c0ebfa0\out\agent-f240ea094c0ebfa0.exe)
+     Running tests\agent.rs (target\release\build\graph/f24f7d6ccedcc2b9\out\agent-f24f7d6ccedcc2b9.exe)
 
 running 3 tests
 test roots_skip_children_of_agents ... ok
@@ -234,14 +236,14 @@ test busy_descendants_survive_cap ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running tests\blocked_log.rs (target\release\build\graph/e19edaa065c7d3c2\out\blocked_log-e19edaa065c7d3c2.exe)
+     Running tests\blocked_log.rs (target\release\build\graph/54a840fb9d7ebba0\out\blocked_log-54a840fb9d7ebba0.exe)
 
 running 1 test
 test insert_load_prune ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\boot_clamp.rs (target\release\build\graph/2841415301f44db2\out\boot_clamp-2841415301f44db2.exe)
+     Running tests\boot_clamp.rs (target\release\build\graph/2f7f69f17a204223\out\boot_clamp-2f7f69f17a204223.exe)
 
 running 2 tests
 test node_stored_before_the_fix_is_corrected_on_next_snapshot ... ok
@@ -249,7 +251,7 @@ test snapshot_create_time_before_boot_is_clamped_but_key_kept ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\boot_pid_reuse.rs (target\release\build\graph/be824cbd743fcdf5\out\boot_pid_reuse-be824cbd743fcdf5.exe)
+     Running tests\boot_pid_reuse.rs (target\release\build\graph/0e1f667a513b3b00\out\boot_pid_reuse-0e1f667a513b3b00.exe)
 
 running 2 tests
 test live_start_does_not_adopt_previous_boot_parent ... ok
@@ -257,40 +259,40 @@ test parent_from_previous_boot_is_not_linked_after_reboot ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\cache_size.rs (target\release\build\graph/8a114fbbb3656c00\out\cache_size-8a114fbbb3656c00.exe)
+     Running tests\cache_size.rs (target\release\build\graph/cdd10c1f8b369f77\out\cache_size-cdd10c1f8b369f77.exe)
 
 running 1 test
 test set_cache_kib_applies_to_this_connection_only ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-     Running tests\install.rs (target\release\build\graph/d3e7936e4c98345c\out\install-d3e7936e4c98345c.exe)
+     Running tests\install.rs (target\release\build\graph/76e88c236af82ceb\out\install-76e88c236af82ceb.exe)
 
 running 4 tests
-test xray_collects_files_autoruns_remotes_origin ... ok
 test finds_outer_installer_only ... ok
-test detached_setup_started_soon_after_is_grouped_by_time ... ok
+test xray_collects_files_autoruns_remotes_origin ... ok
 test install_cache_matches_live_and_picks_up_new_installs ... ok
+test detached_setup_started_soon_after_is_grouped_by_time ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running tests\late_start.rs (target\release\build\graph/254d0827ae45286a\out\late_start-254d0827ae45286a.exe)
+     Running tests\late_start.rs (target\release\build\graph/eec82cb8af6f2172\out\late_start-eec82cb8af6f2172.exe)
 
 running 3 tests
+test unresolved_node_long_after_start_is_not_adopted ... ok
 test old_unresolved_node_of_reused_pid_is_not_adopted ... ok
 test late_process_start_adopts_unresolved_node ... ok
-test unresolved_node_long_after_start_is_not_adopted ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\ledger.rs (target\release\build\graph/4e650177fb920a51\out\ledger-4e650177fb920a51.exe)
+     Running tests\ledger.rs (target\release\build\graph/9d3fe85457b1c5cc\out\ledger-9d3fe85457b1c5cc.exe)
 
 running 1 test
 test inferred_files_by_root_tag ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\nodes_by_ids_scan.rs (target\release\build\graph/ca6d163e3650e370\out\nodes_by_ids_scan-ca6d163e3650e370.exe)
+     Running tests\nodes_by_ids_scan.rs (target\release\build\graph/a787d993835d9e8e\out\nodes_by_ids_scan-a787d993835d9e8e.exe)
 
 running 2 tests
 test table_is_sized_by_distinct_ids_not_by_list_length ... ok
@@ -298,41 +300,41 @@ test full_scan_path_matches_chunk_path ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-     Running tests\poc1b_rewind.rs (target\release\build\graph/6e916c73873b61c9\out\poc1b_rewind-6e916c73873b61c9.exe)
+     Running tests\poc1b_rewind.rs (target\release\build\graph/e7e02327b8c1c7c1\out\poc1b_rewind-e7e02327b8c1c7c1.exe)
 
 running 8 tests
 test capi2_attributes_crl_fetch_deterministically_and_replaces_window_rule ... ok
-test batched_evidence_and_edges_match_single_lookups ... ok
 test ingests_run2_and_rewinds_curl_chain ... ok
+test batched_evidence_and_edges_match_single_lookups ... ok
 test scm_map_overrides_image_name_heuristic ... ok
 test signature_updates_file_node_and_service_judgement ... ok
-test snapshot_and_process_start_dedupe_on_create_time ... ok
 test projection_marks_repeated_nodes_as_seen ... ok
+test snapshot_and_process_start_dedupe_on_create_time ... ok
 test attributes_cryptsvc_crl_lookup_to_curl ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
 
-     Running tests\query_plans.rs (target\release\build\graph/957c58694052d53f\out\query_plans-957c58694052d53f.exe)
+     Running tests\query_plans.rs (target\release\build\graph/da903ec1b5c56a8f\out\query_plans-da903ec1b5c56a8f.exe)
 
 running 3 tests
-test connections_list_uses_covering_partial_index ... ok
-test latest_process_by_pid_uses_key_index ... ok
 test hot_raw_event_queries_use_indexes ... ok
+test latest_process_by_pid_uses_key_index ... ok
+test connections_list_uses_covering_partial_index ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\remote.rs (target\release\build\graph/00282aa3d4fc542b\out\remote-00282aa3d4fc542b.exe)
+     Running tests\remote.rs (target\release\build\graph/e1afe2b9c935123c\out\remote-e1afe2b9c935123c.exe)
 
 running 5 tests
-test sent_recv_excludes_loopback ... ok
 test renamed_tool_found_by_valid_signer ... ok
+test sent_recv_excludes_loopback ... ok
 test running_tools_finds_live_remote_tools_only ... ok
 test session_facts_collects_whole_pc_in_window ... ok
 test session_facts_skip_service_session ... ok
 
 test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running tests\retention.rs (target\release\build\graph/7b7bc414793ec2f7\out\retention-7b7bc414793ec2f7.exe)
+     Running tests\retention.rs (target\release\build\graph/f5ae65070df5f6e3\out\retention-f5ae65070df5f6e3.exe)
 
 running 12 tests
 test actor_edges_grow_with_time ... ok
@@ -344,13 +346,13 @@ test size_victim_query_uses_ts_index_without_sort ... ok
 test new_file_db_uses_incremental_auto_vacuum ... ok
 test suspicious_edges_survive_daily_compaction ... ok
 test suspicious_raw_kept_longer_than_ordinary_raw ... ok
-test chunked_apply_matches_single_apply ... ok
 test timeline_buckets_cover_all_edges ... ok
+test chunked_apply_matches_single_apply ... ok
 test size_rotation_on_large_raw_is_fast ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.36s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
 
-     Running tests\snapshot_parent.rs (target\release\build\graph/15ad3165917260e2\out\snapshot_parent-15ad3165917260e2.exe)
+     Running tests\snapshot_parent.rs (target\release\build\graph/6e22daa09eb1738b\out\snapshot_parent-6e22daa09eb1738b.exe)
 
 running 5 tests
 test cleanup_query_uses_indexes ... ok
@@ -359,9 +361,9 @@ test find_processes_dedups_by_image_latest_first ... ok
 test unknown_create_time_does_not_link_reused_pid_parent ... ok
 test reopen_removes_old_bad_snapshot_parent_edges_once ... ok
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
-     Running tests\traffic_hourly.rs (target\release\build\graph/28ec0e5523a4fa9e\out\traffic_hourly-28ec0e5523a4fa9e.exe)
+     Running tests\traffic_hourly.rs (target\release\build\graph/6c3cab79abf022d8\out\traffic_hourly-6c3cab79abf022d8.exe)
 
 running 2 tests
 test hour_bucket_floors_to_hour ... ok
@@ -369,11 +371,11 @@ test bytes_and_conns_accumulate_per_hour ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\udp_flow_ingest.rs (target\release\build\graph/db6d616686dc4037\out\udp_flow_ingest-db6d616686dc4037.exe)
+     Running tests\udp_flow_ingest.rs (target\release\build\graph/01ba08eaa86a3c64\out\udp_flow_ingest-01ba08eaa86a3c64.exe)
 
 running 8 tests
-test a_stopped_process_forgets_its_flows ... ok
 test a_fresh_ingester_forgets_flows_so_nothing_is_hidden_after_a_failed_batch ... ok
+test a_stopped_process_forgets_its_flows ... ok
 test a_reused_pid_gets_its_own_first_connection ... ok
 test a_second_domain_behind_the_same_address_is_a_new_connection ... ok
 test domain_case_does_not_split_a_flow ... ok
@@ -383,12 +385,21 @@ test a_udp_flow_sent_every_second_makes_one_edge_and_one_raw_event ... ok
 
 test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests\views.rs (target\release\build\graph/dca3335609c391f1\out\views-dca3335609c391f1.exe)
+     Running tests\url_redact.rs (target\release\build\graph/b901e41dfb2b82d2\out\url_redact-b901e41dfb2b82d2.exe)
 
-running 12 tests
+running 2 tests
+test old_urls_are_redacted_once_and_domain_cells_merge ... ok
+test concurrent_open_of_old_db_does_not_fail ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
+
+     Running tests\views.rs (target\release\build\graph/f2080f2b3cb24659\out\views-f2080f2b3cb24659.exe)
+
+running 13 tests
 test consistency_counts ... ok
-test connections_are_aggregated_per_process_remote_with_bytes ... ok
 test cut_targets_from_file_root_include_descendants_and_mark_system ... ok
+test connections_are_aggregated_per_process_remote_with_bytes ... ok
+test connections_between_cuts_the_window_and_keeps_remote_first_seen ... ok
 test file_hash_is_recorded_once_and_change_is_detected ... ok
 test descendant_images_and_addresses_by_image ... ok
 test ingest_gaps_are_recorded_and_queried ... ok
@@ -399,9 +410,9 @@ test deferred_upgrade_fails_but_begin_write_waits ... ok
 test rare_writer_is_not_starved_by_busy_writer ... ok
 test two_connections_open_same_file_concurrently ... ok
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.48s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.78s
 
-     Running unittests src\lib.rs (target\release\build\judge/565f5c45584f5732\out\judge-565f5c45584f5732.exe)
+     Running unittests src\lib.rs (target\release\build\judge/5a2314763cedbbc6\out\judge-5a2314763cedbbc6.exe)
 
 running 9 tests
 test baseline::tests::etld1_approx ... ok
@@ -416,11 +427,11 @@ test hub_tests::hub_remote_does_not_make_chain_quadratic ... ok
 
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running tests\incremental.rs (target\release\build\judge/187ebc80e6d2c2f1\out\incremental-187ebc80e6d2c2f1.exe)
+     Running tests\incremental.rs (target\release\build\judge/2504365ae53246a1\out\incremental-2504365ae53246a1.exe)
 
 running 9 tests
-test connect_census_splits_by_remote_proto ... ok
 test chain_cache_tracks_vault_dependencies_outside_endpoints ... ok
+test connect_census_splits_by_remote_proto ... ok
 test edge_census_adds_up_to_live_edges ... ok
 test periodic_full_rebuild_safety_net ... ok
 test retention_marks_reset_and_chapter_writes_do_not_log ... ok
@@ -429,33 +440,33 @@ test mem_stats_counts_what_the_state_holds ... ok
 test prebuilt_full_rebuild_matches_full ... ok
 test incremental_equals_full_on_random_sequences ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.65s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.81s
 
-     Running tests\scenarios.rs (target\release\build\judge/8928ca200f9d501a\out\scenarios-8928ca200f9d501a.exe)
+     Running tests\scenarios.rs (target\release\build\judge/e0a4eedeec8cf645\out\scenarios-e0a4eedeec8cf645.exe)
 
 running 34 tests
-test auto_response_does_not_skip_program_in_user_writable_windows_folder ... ok
 test auto_response_child_only_when_actor_signature_unknown ... ok
 test auto_response_child_only_when_parent_is_core_process ... ok
-test assess_matches_run_without_writing ... ok
+test auto_response_does_not_skip_program_in_user_writable_windows_folder ... ok
 test auto_response_full_for_unsigned_origin_running_t1490 ... ok
+test assess_matches_run_without_writing ... ok
 test auto_response_targets_first_non_windows_actor_only ... ok
-test auto_response_skipped_when_ancestor_is_microsoft_or_allowlisted ... ok
 test early_scm_map_does_not_land_on_old_process_with_same_pid ... ok
-test baseline_learns_signed_programs_only_and_flags_first_seen_after_14_days ... ok
+test auto_response_skipped_when_ancestor_is_microsoft_or_allowlisted ... ok
 test isolated_svchost_is_suspicious_but_known_service_is_not ... ok
+test baseline_learns_signed_programs_only_and_flags_first_seen_after_14_days ... ok
 test lolbin_normal_feedback_is_scoped_to_parent_tool_children_combination ... ok
 test new_svchost_does_not_inherit_services_of_old_pid ... ok
-test package_path_only_at_drive_root ... ok
 test later_root_is_not_dropped_when_its_node_id_equals_an_earlier_edge_id ... ok
+test package_path_only_at_drive_root ... ok
 test renamed_copy_of_vssadmin_is_judged_by_original_name ... ok
 test recovery_inhibit_normal_feedback_includes_command_kind ... ok
 test low_events_sharing_a_remote_are_raised_to_watch_after_three ... ok
 test score_table_doc_matches_code ... ok
 test package_app_without_file_signature_is_not_unsigned_root ... ok
 test scm_map_before_process_start_is_kept_for_that_process ... ok
-test signed_store_app_persisting_is_normal ... ok
 test runner_scenario_only_payload_is_suspicious ... ok
+test signed_store_app_persisting_is_normal ... ok
 test t1490_command_forms ... ok
 test t1490_tools_list_matches_collector ... ok
 test signed_vssadmin_deleting_shadows_is_suspicious_chapter5 ... ok
@@ -465,27 +476,27 @@ test unsigned_installed_program_key_binds_to_hash ... ok
 test short_lived_split_svchost_known_by_service_arg_only_from_services_exe ... ok
 test unsigned_portable_tool_alerts_once_then_feedback_closes_it ... ok
 test unsigned_program_files_with_motw_gets_no_discount ... ok
-test unsigned_program_files_tool_is_watch_but_same_in_user_folder_is_suspicious ... ok
 test unsigned_program_running_vssadmin_is_one_story_reaching_chapter5 ... ok
 test word_spawning_powershell_is_a_story_even_though_both_are_signed ... ok
+test unsigned_program_files_tool_is_watch_but_same_in_user_folder_is_suspicious ... ok
 
 test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
 
-     Running tests\self_component.rs (target\release\build\judge/1db710dfe1085106\out\self_component-1db710dfe1085106.exe)
+     Running tests\self_component.rs (target\release\build\judge/124af603c54c4740\out\self_component-124af603c54c4740.exe)
 
 running 1 test
 test own_components_are_not_roots_unless_their_content_changed ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\vault_guard.rs (target\release\build\judge/45a3cdf72d8159d5\out\vault_guard-45a3cdf72d8159d5.exe)
+     Running tests\vault_guard.rs (target\release\build\judge/9da0dee36f5d98e4\out\vault_guard-9da0dee36f5d98e4.exe)
 
 running 11 tests
 test decoy_open_alone_is_suspicious_only_when_registered ... ok
 test downloaded_setup_opening_chrome_logins_then_egress_is_suspicious ... ok
 test browsers_and_system_readers_opening_vaults_are_not_evidence ... ok
-test debugging_port_launch_by_unusual_parent_is_evidence ... ok
 test injected_browser_opening_its_vault_is_evidence ... ok
+test debugging_port_launch_by_unusual_parent_is_evidence ... ok
 test signed_program_opening_only_local_state_is_not_critical ... ok
 test elevation_service_signals ... ok
 test renamed_chrome_copy_in_temp_is_not_a_browser ... ok
@@ -493,15 +504,15 @@ test vault_normal_feedback_is_scoped_to_vault_stories ... ok
 test signed_program_opening_vault_alone_is_watch_and_with_egress_suspicious ... ok
 test many_elevation_service_launches_stay_cheap_and_correct ... ok
 
-test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
 
-     Running unittests src\lib.rs (target\release\build\policy/a03b185fbc68d6ac\out\policy-a03b185fbc68d6ac.exe)
+     Running unittests src\lib.rs (target\release\build\policy/b7ae5045ba0fb1ef\out\policy-b7ae5045ba0fb1ef.exe)
 
 running 9 tests
 test emergency::sid_tests::trusted_installer_service_sid_matches_windows ... ok
+test emergency::tests::dns_permit_carries_service_only_when_given ... ok
 test emergency::tests::duplicate_paths_and_unspecified_ips_are_dropped ... ok
 test emergency::tests::every_spec_is_emergency_and_block_all_is_lowest ... ok
-test emergency::tests::dns_permit_carries_service_only_when_given ... ok
 test emergency::tests::no_rdp_session_means_no_3389_and_summary_says_so ... ok
 test emergency::tests::permits_are_scoped ... ok
 test guard::tests::allows_plain_app_block ... ok
@@ -510,19 +521,19 @@ test spec::tests::split_family_makes_one_filter_per_spec ... ok
 
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\bin\policy-poc.rs (target\release\build\policy/2aaab33a68d3ac74\out\policy_poc-2aaab33a68d3ac74.exe)
+     Running unittests src\bin\policy-poc.rs (target\release\build\policy/8d2782ba5d4f220a\out\policy_poc-8d2782ba5d4f220a.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\release\build\rack/b744a8bde736107b\out\rack-b744a8bde736107b.exe)
+     Running unittests src\lib.rs (target\release\build\rack/18dedc68e4f9e8f6\out\rack-18dedc68e4f9e8f6.exe)
 
 running 10 tests
 test tests::hello_요청은_규격_6_3_모양 ... ok
 test tests::uuid_모양 ... ok
-test tests::경로_비교는_대소문자와_접두사를_무시한다 ... ok
 test tests::hello_응답_검사 ... ok
+test tests::경로_비교는_대소문자와_접두사를_무시한다 ... ok
 test tests::관리자_폴더_아래만_받는다 ... ok
 test tests::인계_응답 ... ok
 test tests::이름은_숫자_주소를_따라간다 ... ok
@@ -532,10 +543,13 @@ test tests::파이프_이름은_형식이_맞을_때만 ... ok
 
 test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\release\build\report/1316df054ccf6786\out\report-1316df054ccf6786.exe)
+     Running unittests src\lib.rs (target\release\build\report/bbec7939e84954c2\out\report-bbec7939e84954c2.exe)
 
-running 28 tests
+running 36 tests
 test file_name_tests::hostile_stamp_cannot_carry_a_path ... ok
+test graph_svg::tests::edges_to_missing_nodes_are_skipped_and_cut_respects_chars ... ok
+test graph_svg::tests::evil_labels_are_text_only ... ok
+test graph_svg::tests::origin_left_action_right_and_cap ... ok
 test made_log::tests::a_broken_byte_does_not_wipe_the_log ... ok
 test made_log::tests::appended_drops_oldest_lines_over_the_cap ... ok
 test made_log::tests::a_bom_does_not_hide_the_first_line ... ok
@@ -548,32 +562,38 @@ test made_log::tests::section_ids_are_capped ... ok
 test made_log::tests::stale_part_files_are_swept ... ok
 test mask::bypass_tests::odd_address_forms_are_masked ... ok
 test mask::bypass_tests::user_dir_segment_is_masked_whatever_the_name ... ok
+test mask::joined_name_tests::names_joined_by_underscore_or_dash_are_masked ... ok
+test mask::tests::generic_account_name_is_masked_only_in_user_dirs ... ok
 test mask::tests::inner_addresses_get_stable_numbers_and_outer_stay ... ok
 test mask::tests::json_strings_are_masked ... ok
 test mask::tests::mac_keeps_vendor_only ... ok
 test mask::tests::names_only_as_whole_words ... ok
 test mask::tests::ordinary_text_is_untouched ... ok
+test out::tests::data_json_sits_next_to_the_report ... ok
+test out::tests::pair_failure_keeps_the_old_report ... ok
 test out::tests::who_keeps_users_once_and_only_public_addresses ... ok
 test out::tests::write_whole_adds_extension_and_leaves_no_part_file ... ok
 test shown_tests::explicit_shown_wins_over_table_rows ... ok
 test tests::head_footer_and_counts ... ok
 test tests::hostile_text_never_becomes_markup ... ok
 test tests::random_text_never_becomes_markup ... ok
+test tests::summary_section_has_no_count_line ... ok
 test warn_note_tests::warning_notes_get_their_own_style ... ok
 test made_log::tests::a_planted_temp_file_is_not_overwritten ... ok
 test made_log::tests::concurrent_appends_keep_every_line ... ok
 test made_log::tests::file_stays_under_the_cap ... ok
 
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.95s
+test result: ok. 36 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.03s
 
-     Running tests\ui_model.rs (target\release\build\report/4dabaa36488fedbe\out\ui_model-4dabaa36488fedbe.exe)
+     Running tests\ui_model.rs (target\release\build\report/9f7e2049667cadfa\out\ui_model-9f7e2049667cadfa.exe)
 
-running 1 test
+running 2 tests
+test ui_graph_block_deserializes_masks_and_renders ... ok
 test ui_model_deserializes_and_renders ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\lib.rs (target\release\build\story/72f08add26fef4b3\out\story-72f08add26fef4b3.exe)
+     Running unittests src\lib.rs (target\release\build\story/bf642eab189a3666\out\story-bf642eab189a3666.exe)
 
 running 2 tests
 test events::item_tests::every_weight_has_an_item_label ... ok
@@ -581,7 +601,7 @@ test render::arrow_tests::external_arrows_cannot_fake_sentence_structure ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\events_story.rs (target\release\build\story/edce7f91e60d0af4\out\events_story-edce7f91e60d0af4.exe)
+     Running tests\events_story.rs (target\release\build\story/374ac16d5806a4fb\out\events_story-374ac16d5806a4fb.exe)
 
 running 6 tests
 test no_registration_or_guess_words_in_rendered_strings ... ok
@@ -593,60 +613,60 @@ test recovery_inhibit_story_states_command_as_fact ... ok
 
 test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running tests\perf_today.rs (target\release\build\story/3a7aa28a0a65851d\out\perf_today-3a7aa28a0a65851d.exe)
+     Running tests\perf_today.rs (target\release\build\story/e59e1c4c2c4b0960\out\perf_today-e59e1c4c2c4b0960.exe)
 
 running 2 tests
 test judge_scales ... ok
 test today_story_scales ... ok
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.68s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.74s
 
-     Running tests\run2_story.rs (target\release\build\story/2d3397071285a6a0\out\run2_story-2d3397071285a6a0.exe)
+     Running tests\run2_story.rs (target\release\build\story/f523db09540fedeb\out\run2_story-f523db09540fedeb.exe)
 
 running 4 tests
-test every_action_sentence_has_evidence ... ok
 test one_line_voice_names_parent_and_target ... ok
 test crl_lookup_belongs_to_curl_scene ... ok
 test tells_run2_in_three_voices ... ok
+test every_action_sentence_has_evidence ... ok
 
-test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests\vault_story.rs (target\release\build\story/9f0c865f592f2947\out\vault_story-9f0c865f592f2947.exe)
+     Running tests\vault_story.rs (target\release\build\story/fed3fc77f8e1b7e7\out\vault_story-fed3fc77f8e1b7e7.exe)
 
 running 1 test
 test vault_open_and_debug_launch_are_told_as_facts ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running unittests src\lib.rs (target\release\build\svc/183b3db5f9a8445e\out\svc-183b3db5f9a8445e.exe)
+     Running unittests src\lib.rs (target\release\build\svc/8c6e6479b558c8af\out\svc-8c6e6479b558c8af.exe)
 
 running 46 tests
 test blocked::recent_tests::backfill_is_recorded_but_not_counted ... ok
-test blocked::tests::full_channel_counts_lost_instead_of_blocking ... ok
 test blocked::tests::only_our_filters_are_counted_per_hour ... ok
+test blocked::tests::full_channel_counts_lost_instead_of_blocking ... ok
 test change::tests::book_caps_and_expires ... ok
 test change::tests::lines_are_cleaned_tail_kept_and_digest_covers_full_content ... ok
 test change::tests::sections_are_capped_so_later_sections_stay_visible ... ok
 test change::tests::uuid_shape_and_uniqueness ... ok
-test defender::tests::cmdline_counts_pick ... ok
 test blocked::recent_tests::recent_keeps_all_providers_dedups_and_caps ... ok
-test defender::tests::modes_and_policy_wins ... ok
+test defender::tests::cmdline_counts_pick ... ok
 test defender::tests::iso ... ok
-test defender::tests::parse_1123 ... ok
+test defender::tests::modes_and_policy_wins ... ok
 test defender::tests::select_bookmark ... ok
+test defender::tests::parse_1123 ... ok
 test dispatch::open_conn_tests::open_connection_words_and_external_filter ... ok
 test emergency::tests::rdp_client_ips_are_parsed_from_wts_names ... ok
-test emergency::tests::system_images_are_not_allowed_as_remote_tools ... ok
 test dispatch::narr_key_tests::big_story_key_ignores_small_growth ... ok
+test emergency::tests::system_images_are_not_allowed_as_remote_tools ... ok
 test first_run::tests::settings_defaults_and_bad_values ... ok
 test first_run::tests::story_line_is_facts_only ... ok
-test perfdiag::tests::parse_cpu_sets_walks_by_size_and_skips_unknown ... ok
 test perfdiag::tests::parse_cpu_sets_stops_on_bad_length ... ok
+test perfdiag::tests::parse_cpu_sets_walks_by_size_and_skips_unknown ... ok
 test policy_view::address_tests::address_text_shows_host_port_proto ... ok
 test policy_view::tests::long_paths_are_shortened_and_cut_names_give_root ... ok
 test remote_watch::tests::inbound_hourly_tally ... ok
-test remote_watch::tests::rdp_sessions_start_and_end ... ok
 test policy_view::tests::summary_reads_like_a_sentence ... ok
+test remote_watch::tests::rdp_sessions_start_and_end ... ok
 test remote_watch::tests::rdp_signals ... ok
 test runtime::judge_gap_tests::slow_judgment_gets_idle_time ... ok
 test runtime::tests::counts_do_not_push_timings_out_of_the_top_list ... ok
@@ -670,38 +690,38 @@ test runtime::tests::thread_cpu_time_counts_work_not_sleep ... ok
 
 test result: ok. 46 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s
 
-     Running unittests src\bin\defender-probe.rs (target\release\build\svc/740f7ad8376573ba\out\defender_probe-740f7ad8376573ba.exe)
+     Running unittests src\bin\defender-probe.rs (target\release\build\svc/b07894283bbf2074\out\defender_probe-b07894283bbf2074.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\bin\story-firewall-svc.rs (target\release\build\svc/5b5985e446ad49a7\out\story_firewall_svc-5b5985e446ad49a7.exe)
+     Running unittests src\bin\story-firewall-svc.rs (target\release\build\svc/ad760bbf8ef646f7\out\story_firewall_svc-ad760bbf8ef646f7.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\bin\svc-dev.rs (target\release\build\svc/09d04733dc9885e4\out\svc_dev-09d04733dc9885e4.exe)
+     Running unittests src\bin\svc-dev.rs (target\release\build\svc/2c0075eb275edd7c\out\svc_dev-2c0075eb275edd7c.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src\bin\svc-poc.rs (target\release\build\svc/e801976d264298e8\out\svc_poc-e801976d264298e8.exe)
+     Running unittests src\bin\svc-poc.rs (target\release\build\svc/c112faf1526ab4e7\out\svc_poc-c112faf1526ab4e7.exe)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\blocked_rule_kind.rs (target\release\build\svc/f93bb11e8a982fd1\out\blocked_rule_kind-f93bb11e8a982fd1.exe)
+     Running tests\blocked_rule_kind.rs (target\release\build\svc/8832713f768c4aa1\out\blocked_rule_kind-8832713f768c4aa1.exe)
 
 running 1 test
 test rule_kinds ... ok
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests\cut.rs (target\release\build\svc/67e8c2ccafe0c39f\out\cut-67e8c2ccafe0c39f.exe)
+     Running tests\cut.rs (target\release\build\svc/f22b243412ba7077\out\cut-f22b243412ba7077.exe)
 
 running 4 tests
 test cut_yaml_survives_hostile_paths ... ok
@@ -711,7 +731,7 @@ test root_hash_match_changed_missing_unrecorded ... ok
 
 test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running tests\demo_preexisting.rs (target\release\build\svc/60336610daccfbe5\out\demo_preexisting-60336610daccfbe5.exe)
+     Running tests\demo_preexisting.rs (target\release\build\svc/3727ae3099b945b2\out\demo_preexisting-3727ae3099b945b2.exe)
 
 running 3 tests
 test first_poll_connections_are_marked_already_open ... ok
@@ -720,24 +740,24 @@ test demo_has_one_stale_and_one_fresh_preexisting_story ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests\first_run.rs (target\release\build\svc/61e0dc2d0b844271\out\first_run-61e0dc2d0b844271.exe)
+     Running tests\first_run.rs (target\release\build\svc/422699d7904e07b2\out\first_run-422699d7904e07b2.exe)
 
 running 11 tests
 test downloaded_with_unknown_signature_becomes_target_at_expiry ... ok
 test downloaded_unsigned_first_run_is_target_second_run_is_not ... ok
 test overwritten_same_path_is_first_run_again ... ok
 test hash_change_without_write_edge_is_first_run_again ... ok
-test umbrella_auto_rollback_pause_and_off_stop_blocking ... ok
 test preexisting_snapshot_process_is_not_a_first_run ... ok
+test umbrella_auto_rollback_pause_and_off_stop_blocking ... ok
 test umbrella_must_be_confirmed_before_child_blocks_and_children_expire ... ok
-test unsigned_installer_is_blocked_but_system_image_and_our_service_are_not ... ok
 test rerun_of_watched_path_waits_for_fresh_hash ... ok
+test unsigned_installer_is_blocked_but_system_image_and_our_service_are_not ... ok
 test signed_local_installer_and_user_normal_are_handled ... ok
 test umbrella_child_filters_are_capped ... ok
 
 test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests\integration.rs (target\release\build\svc/0a67f31a13affdb3\out\integration-0a67f31a13affdb3.exe)
+     Running tests\integration.rs (target\release\build\svc/f1a81182c1ca2c4e\out\integration-f1a81182c1ca2c4e.exe)
 
 running 27 tests
 test a23_staged_change_expires ... ok
@@ -768,41 +788,42 @@ test ingest_judge_story_events_and_suspicious_notification ... ok
 test triage_states_filter_and_recurrence_reopens_and_notifies ... ok
 test hello_answers_while_engine_is_busy ... ok
 
-test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.04s
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.06s
 
-     Running tests\investigate.rs (target\release\build\svc/db48d8a985b12547\out\investigate-db48d8a985b12547.exe)
+     Running tests\investigate.rs (target\release\build\svc/181d8f398b2a673b\out\investigate-181d8f398b2a673b.exe)
 
 running 3 tests
-test registered_signed_native_host_is_known_normal ... ok
-test unsigned_registered_host_is_not_marked_normal ... ok
 test lookalike_in_other_folder_is_not_matched ... ok
+test unsigned_registered_host_is_not_marked_normal ... ok
+test registered_signed_native_host_is_known_normal ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running tests\perf_scale.rs (target\release\build\svc/f8ac46b49fd4d734\out\perf_scale-f8ac46b49fd4d734.exe)
+     Running tests\perf_scale.rs (target\release\build\svc/623ba9f736a39895\out\perf_scale-623ba9f736a39895.exe)
 
 running 1 test
 test screen_queries_within_two_seconds has been running for over 60 seconds
 test screen_queries_within_two_seconds ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 106.90s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 111.18s
 
-     Running tests\reader.rs (target\release\build\svc/7825170920a283a0\out\reader-7825170920a283a0.exe)
+     Running tests\reader.rs (target\release\build\svc/b80de626a9a8e660\out\reader-b80de626a9a8e660.exe)
 
-running 9 tests
+running 10 tests
 test dec_saturating_stops_at_zero ... ok
 test gate_submits_directly_and_bounds_queue ... ok
+test connections_list_until_is_validated_and_cuts_window ... ok
 test demo_with_session_is_visible_to_that_session ... ok
 test handler_answers_heavy_reads_while_engine_is_stuck ... ok
-test reader_story_events_matches_direct_and_needs_snapshot ... ok
 test reader_matches_inline_and_cannot_write ... ok
+test reader_story_events_matches_direct_and_needs_snapshot ... ok
 test story_lane_answers_while_db_lane_is_full ... ok
-test story_with_unverifiable_edge_is_hidden_from_users ... ok
 test stale_snapshot_with_unknown_session_never_shows_other_users_story ... ok
+test story_with_unverifiable_edge_is_hidden_from_users ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
 
-     Running tests\version_sync.rs (target\release\build\svc/cb6d42eaed5aa1cb\out\version_sync-cb6d42eaed5aa1cb.exe)
+     Running tests\version_sync.rs (target\release\build\svc/e47fd834614fa615\out\version_sync-e47fd834614fa615.exe)
 
 running 1 test
 test all_version_fields_match ... ok
