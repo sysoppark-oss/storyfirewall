@@ -2,8 +2,8 @@
    Compiling rack v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\rack)
    Compiling report v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\report)
    Compiling decoy v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\decoy)
-    Finished `release` profile [optimized] target(s) in 14.18s
-     Running unittests src\lib.rs (target\release\build\story-firewall-ui/876cd16f8d5c4d45\out\story_firewall_ui_lib-876cd16f8d5c4d45.exe)
+    Finished `release` profile [optimized] target(s) in 13.14s
+     Running unittests src\lib.rs (target\release\build\story-firewall-ui/c39db352b79ee355\out\story_firewall_ui_lib-c39db352b79ee355.exe)
 
 running 6 tests
 test hud::tests::badge_paints_bottom_right_only ... ok
