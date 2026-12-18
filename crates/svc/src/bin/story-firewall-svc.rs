@@ -202,6 +202,30 @@ mod real {
         let dir = chosen.path.clone();
         let moved = chosen.moved.clone();
         let log = Log::open(&dir.join("service.log"));
+        // 패닉을 서비스 기록에 남긴다(diag-285: "stopped" 없이 서비스가 되풀이해 다시 시작됐는데 까닭이 어디에도 남지 않았다).
+        // 기록 잠금을 쥔 스레드가 패닉해도 쓰도록 파일을 따로 연다. 글자는 한 줄·300자까지
+        {
+            let path = dir.join("service.log");
+            let prev = std::panic::take_hook();
+            std::panic::set_hook(Box::new(move |info| {
+                use std::io::Write as _;
+                let th = std::thread::current();
+                let line: String = format!(
+                    "{} panic: thread={} {}",
+                    time::WinClock::default().wall(),
+                    th.name().unwrap_or("?"),
+                    info
+                )
+                .replace(['\n', '\r'], " ")
+                .chars()
+                .take(300)
+                .collect();
+                if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open(&path) {
+                    let _ = writeln!(f, "{line}");
+                }
+                prev(info);
+            }));
+        }
         log.w(format!(
             "service: start v{} dir={}",
             SVC_VERSION,
