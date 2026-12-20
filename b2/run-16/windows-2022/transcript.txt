@@ -1,0 +1,99 @@
+﻿**********************
+Windows PowerShell transcript start
+Start time: 20261220215554
+Username: runnervm4wwbs\runneradmin
+RunAs User: runnervm4wwbs\runneradmin
+Configuration Name: 
+Machine: runnervm4wwbs (Microsoft Windows NT 10.0.20348.0)
+Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe -ExecutionPolicy Bypass -File story-firewall\poc\b2\b2-run.ps1 -InstallSysmon -Seconds 90 -Root D:\a\storyfirewall\storyfirewall
+Process ID: 7544
+PSVersion: 5.1.20348.6016
+PSEdition: Desktop
+PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.20348.6016
+BuildVersion: 10.0.20348.6016
+CLRVersion: 4.0.30319.42000
+WSManStackVersion: 3.0
+PSRemotingProtocolVersion: 2.3
+SerializationVersion: 1.1.0.1
+**********************
+[b2] downloading Sysmon
+[b2] signature ok: CN=Microsoft Windows Publisher, O=Microsoft Corporation, L=Redmond, S=Washington, C=US
+
+[b2] building collector-poc and b2-compare (release)
+
+[b2] collecting for 90 s. Use the PC normally meanwhile (browser, updates, etc.).
+[b2] scenario: curl chain, renamed download with MOTW + Run key, DoH, nslookup, PowerShell web request
+
+
+[b2] inbound: 5 connects to 10.1.0.121:47556
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+[b2] exporting Sysmon events
+
+b2 run 20261220-215554
+commit=5f2442d
+os=Microsoft Windows Server 2022 Datacenter build=20348
+ram_gb=16 free_gb=13.5
+cpu=AMD EPYC 9V74 80-Core Processor
+sysmon=15.31.0.0
+seconds=90 scenario=True
+window_utc=2026-12-20 21:57:21.188 .. 2026-12-20 21:58:37.762
+sysmon_events_exported=309
+collector_exit=0
+mem_free_mb_start=13810 mem_free_mb_end=13907 collector_ws_max_mb=34 product_svc_ws_mb=-
+B2 누락률 — 구간 2026-12-20 21:57:21.188Z ~ 2026-12-20 21:58:37.762Z (허용치 2000ms)
+sysmon_lines=309 sysmon_bad=0 sysmon_keyed=306 ours_keyed=389 sysmon_etw_offset_ms=0
+category               sysmon  matched   missed     miss%  ours_only  by_offset  boundary
+dns(22)                    55       55        0     0.00%          0          0         0
+network_in(3)               5        5        0     0.00%          0          0         0
+network_out(3)             86       79        7     8.14%          2          0         0
+process_start(1)           52       52        0     0.00%          0          0         0
+process_stop(5)            54       54        0     0.00%          0          0         0
+missed[network_out(3)] 2026-12-20 21:57:27.435Z Net { pid: 1840, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-20 21:57:27.435Z Net { pid: 1840, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-20 21:57:26.340Z Net { pid: 1840, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-20 21:57:26.340Z Net { pid: 1840, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+
+[b2] done -> D:\a\storyfirewall\storyfirewall\logs\b2-20261220-215554
+**********************
+Windows PowerShell transcript end
+End time: 20261220215848
+**********************

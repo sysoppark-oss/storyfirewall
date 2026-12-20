@@ -1,6 +1,6 @@
 {
-  "window_from": 134386230249280000,
-  "window_to": 134386231015170000,
+  "window_from": 134422774411880000,
+  "window_to": 134422775177620000,
   "tolerance_ms": 10000,
   "categories": {
     "dns(22)": {
@@ -10,7 +10,7 @@
       "matched_by_offset": 0,
       "boundary_skipped": 0,
       "miss_rate_pct": 0.0,
-      "ours_only": 22,
+      "ours_only": 0,
       "missed_examples": []
     },
     "network_in(3)": {
@@ -24,18 +24,18 @@
       "missed_examples": []
     },
     "network_out(3)": {
-      "sysmon": 97,
-      "matched": 97,
+      "sysmon": 86,
+      "matched": 86,
       "missed": 0,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
       "miss_rate_pct": 0.0,
-      "ours_only": 7,
+      "ours_only": 1,
       "missed_examples": []
     },
     "process_start(1)": {
-      "sysmon": 51,
-      "matched": 51,
+      "sysmon": 52,
+      "matched": 52,
       "missed": 0,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
@@ -44,8 +44,8 @@
       "missed_examples": []
     },
     "process_stop(5)": {
-      "sysmon": 51,
-      "matched": 51,
+      "sysmon": 54,
+      "matched": 54,
       "missed": 0,
       "matched_by_offset": 0,
       "boundary_skipped": 0,
