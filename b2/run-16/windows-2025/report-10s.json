@@ -1,0 +1,64 @@
+{
+  "window_from": 134422774550540000,
+  "window_to": 134422775316570000,
+  "tolerance_ms": 10000,
+  "categories": {
+    "dns(22)": {
+      "sysmon": 61,
+      "matched": 61,
+      "missed": 0,
+      "matched_by_offset": 0,
+      "boundary_skipped": 0,
+      "miss_rate_pct": 0.0,
+      "ours_only": 28,
+      "missed_examples": []
+    },
+    "network_in(3)": {
+      "sysmon": 6,
+      "matched": 6,
+      "missed": 0,
+      "matched_by_offset": 0,
+      "boundary_skipped": 0,
+      "miss_rate_pct": 0.0,
+      "ours_only": 0,
+      "missed_examples": []
+    },
+    "network_out(3)": {
+      "sysmon": 143,
+      "matched": 143,
+      "missed": 0,
+      "matched_by_offset": 0,
+      "boundary_skipped": 0,
+      "miss_rate_pct": 0.0,
+      "ours_only": 1,
+      "missed_examples": []
+    },
+    "process_start(1)": {
+      "sysmon": 70,
+      "matched": 70,
+      "missed": 0,
+      "matched_by_offset": 0,
+      "boundary_skipped": 0,
+      "miss_rate_pct": 0.0,
+      "ours_only": 0,
+      "missed_examples": []
+    },
+    "process_stop(5)": {
+      "sysmon": 68,
+      "matched": 68,
+      "missed": 0,
+      "matched_by_offset": 0,
+      "boundary_skipped": 0,
+      "miss_rate_pct": 0.0,
+      "ours_only": 0,
+      "missed_examples": []
+    }
+  },
+  "excluded_images": [
+    "sysmon.exe",
+    "sysmon64.exe",
+    "collector-poc.exe",
+    "b2-compare.exe"
+  ],
+  "sysmon_etw_offset": 0
+}
