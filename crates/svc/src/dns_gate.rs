@@ -103,7 +103,11 @@ impl Health {
         took.map_or(HOLD_MIN, |t| (t * 3).clamp(HOLD_MIN, HOLD))
     }
     /// 이 서버에 하나 더 물어도 되는가
-    fn fly(&mut self, a: SocketAddr) -> bool {
+    fn fly(&mut self, a: SocketAddr, epoch: u64) -> bool {
+        // 그사이 네트워크가 바뀌었으면 세지 않는다: `land` 도 내리지 않으므로 세면 영영 남는다
+        if epoch != self.epoch {
+            return true;
+        }
         let h = self.of.entry(a).or_default();
         let ok = h.flying < MAX_ONE;
         h.flying += usize::from(ok);
@@ -454,6 +458,16 @@ impl Line {
     fn done(&self) -> bool {
         self.best.as_ref().is_some_and(|b| b.0 < 3) || (self.at >= self.ups.len() && self.wait == 0)
     }
+    /// 물은 서버 하나가 끝났다
+    fn take(&mut self, r: std::io::Result<Vec<u8>>) {
+        self.wait -= 1;
+        if let Ok(r) = r {
+            let k = rank(&r);
+            if self.best.as_ref().is_none_or(|b| k < b.0) {
+                self.best = Some((k, r));
+            }
+        }
+    }
 }
 
 /// 원래 서버에 묻는다. Windows 가 하듯 어댑터마다 하나씩 함께 묻고, 답이 없으면 그 어댑터의 다음 서버에 겹쳐 묻는다.
@@ -475,14 +489,25 @@ fn forward(gate: &Arc<Gate>, msg: &[u8], how: Ask, udp: bool, total: Duration) -
     let mut next = Instant::now();
     // 그 등급의 답을 처음 얻은 때
     let mut got = [None::<Instant>; 4];
+    // 지금까지 가장 나은 답의 등급과 어댑터
+    let mut lead = None::<(u8, usize)>;
     loop {
         let now = Instant::now();
         if now >= end {
             break;
         }
+        // 기다리기를 끝낼지 정하기 전에, 이미 와 있는 답은 모두 본다(함께 도착한 앞 어댑터의 답을 버리지 않는다)
+        while let Ok((i, r)) = rx.try_recv() {
+            lines[i].take(r);
+        }
         let step = now >= next;
-        let hurry = got[0].is_some() || got[1].is_some();
         for (i, l) in lines.iter_mut().enumerate() {
+            // 쓸 답이 왔으면, 그 답 때문에 기다려 주는 어댑터만 재촉한다
+            let hurry = match lead {
+                Some((0, b)) => i < b,
+                Some((1, _)) => true,
+                _ => false,
+            };
             // 때가 됐거나, 물은 서버가 모두 실패했거나, 다른 어댑터가 벌써 답했으면 다음 서버로
             if l.done() || l.at >= l.ups.len() || !(step || l.wait == 0 || hurry) {
                 continue;
@@ -493,7 +518,7 @@ fn forward(gate: &Arc<Gate>, msg: &[u8], how: Ask, udp: bool, total: Duration) -
             };
             let up = l.ups[l.at];
             l.at += 1;
-            if !lock!(gate.health.lock()).fly(up) {
+            if !lock!(gate.health.lock()).fly(up, epoch) {
                 continue;
             }
             let (tx, m, g) = (tx.clone(), shared.clone(), gate.clone());
@@ -524,6 +549,7 @@ fn forward(gate: &Arc<Gate>, msg: &[u8], how: Ask, udp: bool, total: Duration) -
             .enumerate()
             .filter_map(|(i, l)| l.best.as_ref().map(|b| (class(b.0, a), i)))
             .min();
+        lead = best;
         // 어댑터마다 언제까지 기다릴지. 가장 늦은 것까지 기다린다
         if let Some((k, _)) = best {
             if got[k as usize]
@@ -559,14 +585,7 @@ fn forward(gate: &Arc<Gate>, msg: &[u8], how: Ask, udp: bool, total: Duration) -
         let Ok((i, r)) = rx.recv_timeout(until.saturating_duration_since(now)) else {
             continue;
         };
-        let l = &mut lines[i];
-        l.wait -= 1;
-        if let Ok(r) = r {
-            let k = rank(&r);
-            if l.best.as_ref().is_none_or(|b| k < b.0) {
-                l.best = Some((k, r));
-            }
-        }
+        lines[i].take(r);
     }
     lines
         .into_iter()

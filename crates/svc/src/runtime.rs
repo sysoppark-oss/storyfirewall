@@ -591,7 +591,11 @@ fn run_loop(world: &mut World, rx: Receiver<Command>, clock: &dyn Clock) {
                 world.timings.record("엔진: 판정 뒤 정리", t.elapsed());
             }
         }
-        let wait = world.engine.next_wakeup().unwrap_or(60).max(1) as u64;
+        let mut wait = world.engine.next_wakeup().unwrap_or(60).max(1) as u64;
+        // 모아 둔 새 주소를 걸 때에 맞춰 깬다(한가하면 60초까지 늦어진다)
+        if let Some(t) = world.threat_apply_at {
+            wait = wait.min((t - world.engine_wall()).clamp(1, 60) as u64);
+        }
         let cmd = match pending.take() {
             Some(c) => c,
             None => match rx.recv_timeout(Duration::from_secs(wait)) {

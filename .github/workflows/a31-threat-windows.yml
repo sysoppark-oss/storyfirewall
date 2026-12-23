@@ -209,7 +209,7 @@ jobs:
           Start-Sleep -Seconds 1
           Get-ChildItem 'C:\ProgramData\StoryFirewall' -Recurse -Filter timings.json -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName timings.json }
           Log "--- product service.log (tail) ---"
-          Get-Content 'C:\ProgramData\StoryFirewall\service.log' -Tail 60 -ErrorAction SilentlyContinue | Tee-Object -FilePath run.out -Append
+          Get-Content 'C:\ProgramData\StoryFirewall\service.log' -Tail 200 -ErrorAction SilentlyContinue | Tee-Object -FilePath run.out -Append
           & $prod uninstall 2>&1 | Tee-Object -FilePath run.out -Append
           $xml = Join-Path $env:RUNNER_TEMP "filters.xml"
           & netsh wfp show filters file="$xml" | Out-Null

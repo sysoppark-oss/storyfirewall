@@ -702,6 +702,7 @@ fn apply(world: &mut World) -> Result<(usize, usize), String> {
             .collect()
     };
     let mut app_err = None;
+    let mut apart = false;
     let n = match world.engine.sync_threat_leaving(&with(&|_| true), &leave) {
         Ok(n) => n,
         Err(e) if picked.iter().any(|p| !p.2) => {
@@ -717,6 +718,7 @@ fn apply(world: &mut World) -> Result<(usize, usize), String> {
                 .sync_threat_leaving(&with(&|old| old), &leave)
                 .map_err(|_| e.to_string())?;
             let groups: Vec<&[(String, BlockSpec)]> = new.iter().map(|p| &p.1[..]).collect();
+            apart = true;
             app_err = world
                 .engine
                 .add_threat(&groups)
@@ -727,8 +729,8 @@ fn apply(world: &mut World) -> Result<(usize, usize), String> {
         }
         Err(e) => return Err(e.to_string()),
     };
-    if n == (0, 0) && app_err.is_none() {
-        // 바뀐 것이 없다: 다시 읽지 않는다
+    if n == (0, 0) && !apart {
+        // 바뀐 것이 없다: 다시 읽지 않는다(프로그램을 따로 더했으면 필터가 늘었으니 다시 읽는다)
         recount_with(world, now_live);
     } else {
         recount(world);
@@ -841,11 +843,13 @@ pub fn apply_due(world: &mut World) {
 /// (목록마다 다시 맞추면 엔진이 수십 초 화면에 답하지 못한다 — a31 시험)
 pub fn fetched(world: &mut World, id: &str, got: Fetched, key_seq: Option<u64>, more: bool) {
     // 받는 사이 키가 바뀌었으면 전 키의 결과다. 새 키 탓으로 적지 않고 버린다(곧 새 키로 받는다)
-    if key_seq.is_some_and(|s| s != world.threat_keys.seq()) {
-        return;
-    }
+    // 버리더라도, 앞에서 모아 둔 것은 아래에서 건다
+    let stale = key_seq.is_some_and(|s| s != world.threat_keys.seq());
     if !world.threat.is_on().unwrap_or(false) {
         return;
+    }
+    if stale {
+        return gathered(world, more);
     }
     let now = world.engine_wall();
     let got = match got {
@@ -861,7 +865,9 @@ pub fn fetched(world: &mut World, id: &str, got: Fetched, key_seq: Option<u64>, 
     let old = world.threat.ip_sum(id).ok().flatten();
     let t = std::time::Instant::now();
     let r = write(world, |b| b.accept(id, got.clone(), now));
-    world.timings.record("차단 목록: 읽기·저장", t.elapsed());
+    let saved = t.elapsed();
+    world.timings.record("차단 목록: 읽기·저장", saved);
+    let t = std::time::Instant::now();
     match r {
         Ok(true) => {
             let same = old.is_some() && old == world.threat.ip_sum(id).ok().flatten();
@@ -877,7 +883,24 @@ pub fn fetched(world: &mut World, id: &str, got: Fetched, key_seq: Option<u64>, 
         // 까닭은 목록 상태(last_err)에 남았다
         Err(e) => eprintln!("threat: {id}: {e}"),
     }
-    // 마지막 목록이 실패했어도 앞에서 모아 둔 것은 바로 건다
+    let named = t.elapsed();
+    let t = std::time::Instant::now();
+    gathered(world, more);
+    // 엔진이 화면에 답하지 못한 시간을 찾을 수 있게 남긴다
+    let all = saved + named + t.elapsed();
+    if all.as_millis() >= 200 {
+        eprintln!(
+            "threat: {id} 반영 {}ms (읽기·저장 {}, 이름·사본 {}, 필터 {})",
+            all.as_millis(),
+            saved.as_millis(),
+            named.as_millis(),
+            t.elapsed().as_millis()
+        );
+    }
+}
+
+/// 마지막 목록이 실패했거나 버려졌어도 앞에서 모아 둔 것은 바로 건다
+fn gathered(world: &mut World, more: bool) {
     if !more && world.threat_apply_at.is_some() {
         let _ = sync(world);
     } else {
