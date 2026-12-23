@@ -1,0 +1,1160 @@
+   Compiling decoy v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\decoy)
+   Compiling policy v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\policy)
+   Compiling api v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\api)
+   Compiling ferrisetw v1.2.0 (D:\a\storyfirewall\storyfirewall\third_party\ferrisetw)
+   Compiling graph v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\graph)
+   Compiling dsl v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\dsl)
+   Compiling geo v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\geo)
+   Compiling engine v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\engine)
+   Compiling judge v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\judge)
+   Compiling story v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\story)
+   Compiling collector v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\collector)
+   Compiling threat v0.1.0 (D:\a\storyfirewall\storyfirewall\crates\threat)
+   Compiling svc v0.1.6 (D:\a\storyfirewall\storyfirewall\crates\svc)
+warning: variable does not need to be mutable
+   --> crates\svc\tests\reader.rs:195:9
+    |
+195 |     let mut call = |id: i64, m: &str, p: serde_json::Value| {
+    |         ----^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: `svc` (test "reader") generated 1 warning (run `cargo fix --test "reader" -p svc` to apply 1 suggestion)
+    Finished `release` profile [optimized] target(s) in 1m 54s
+     Running unittests src\lib.rs (target\release\build\api/09ee55369e3d8675\out\api-09ee55369e3d8675.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\messages.rs (target\release\build\api/160243d7ec40b40d\out\messages-160243d7ec40b40d.exe)
+
+running 10 tests
+test method_table_roles_and_idempotency_keys ... ok
+test first_run_watch_settings_are_validated ... ok
+test error_codes_roundtrip_and_response_lines ... ok
+test change_stage_validates_inner_method_and_params ... ok
+test pages_are_capped_and_cursor_normalized ... ok
+test omitted_cursor_defaults_to_page_max_both_ways ... ok
+test remote_trusted_tools_are_validated ... ok
+test per_method_param_validation ... ok
+test version_negotiation ... ok
+test request_envelope_parses_and_rejects_bad_shapes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\lib.rs (target\release\build\engine/60fba0ac6419d6f9\out\engine-60fba0ac6419d6f9.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\engine.rs (target\release\build\engine/47680e0c9eb3691b\out\engine-47680e0c9eb3691b.exe)
+
+running 58 tests
+test acl_yaml_from_ui_is_accepted ... ok
+test acl_set_applies_as_one_record_and_multi_without_numbers_is_rejected ... ok
+두판 적용=Some(Sqlite(SqliteFailure(Error { code: ConstraintViolation, extended_code: 1811 }, Some("disk full"))))
+두판 직후 ["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+두판 대조 뒤 ["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+두판 정책 지운 뒤 []
+test apply_confirm_rollback_roundtrip_and_idempotency ... ok
+test apply_db_fail_two_versions ... ok
+test backend_failure_leaves_nothing ... ok
+늦춤이 끝난 틱 뒤 2, 다음 대조 뒤 2
+test backoff_then_sync_loses_turn ... ok
+test confirm_deadline_is_utc_and_schedule_uses_local_time ... ok
+test confirm_window_uses_monotonic_clock ... ok
+test cut_source_with_explicit_list_fills_new_children ... ok
+긴급 None WFP ["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+test deleted_policy_filter_while_running ... ok
+[("policy_tampered", "밖에서 지워진 정책 필터 2개를 다시 걸었습니다"), ("emergency_off", "긴급 차단 필터가 밖에서 지워져 풀렸습니다(다시 걸지 않음). 계속 막으려면 다시 켜세요"), ("emergency_on", "긴급 차단 30분 (예외 0건) — 1704069000 까지")]
+test emergency_wiped_by_other_program ... ok
+test emergency_extend_moves_only_expiry ... ok
+test expiry_removes_and_notifies ... ok
+test excluded_system_turns_into_address_blocks_with_ttl_and_release ... ok
+test history_tables_have_physical_caps ... ok
+test legacy_db_gets_filter_key_column_and_keys_filled ... ok
+ApplyResult { policy_id: 1, version: 1, filters: 1, confirm_deadline: 1704067260, warnings: [], address_block_notice: None }
+test gap_filling_adds_filters_for_new_processes_and_respects_limit ... ok
+옛 줄 1
+명세 이름표 out4|v4 fam=None
+WFP 이름표 Ok([(1, "out4|v4")])
+Ok((0, 0)) []
+test legacy_label ... ok
+상태=None 실제 필터=0
+test live_emergency ... ok
+재시작0 Ok((0, 0))
+ DB=["C:\\P\\a.exe V4", "C:\\P\\b.exe V4", "C:\\P\\c.exe V4", "C:\\P\\a.exe V6", "C:\\P\\b.exe V6", "C:\\P\\c.exe V6"]
+ WFP=["C:\\P\\a.exe V4", "C:\\P\\a.exe V6", "C:\\P\\b.exe V4", "C:\\P\\b.exe V6", "C:\\P\\c.exe V4", "C:\\P\\c.exe V6"]
+재시작1 Ok((0, 0))
+ DB=["C:\\P\\a.exe V4", "C:\\P\\b.exe V4", "C:\\P\\c.exe V4", "C:\\P\\a.exe V6", "C:\\P\\b.exe V6", "C:\\P\\c.exe V6"]
+ WFP=["C:\\P\\a.exe V4", "C:\\P\\a.exe V6", "C:\\P\\b.exe V4", "C:\\P\\b.exe V6", "C:\\P\\c.exe V4", "C:\\P\\c.exe V6"]
+재시작2 Ok((0, 0))
+ DB=["C:\\P\\a.exe V4", "C:\\P\\b.exe V4", "C:\\P\\c.exe V4", "C:\\P\\a.exe V6", "C:\\P\\b.exe V6", "C:\\P\\c.exe V6"]
+ WFP=["C:\\P\\a.exe V4", "C:\\P\\a.exe V6", "C:\\P\\b.exe V4", "C:\\P\\b.exe V6", "C:\\P\\c.exe V4", "C:\\P\\c.exe V6"]
+test keyless_same_label_shifted ... ok
+test emergency_filters_lost_on_reboot_are_not_restored ... ok
+동기화 전 ["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+sync=Ok((0, 0))
+reconcile=Ok((0, 0))
+정책 block-b Confirmed 필터기록 2
+정책 block-c RolledBack 필터기록 0
+before=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6", "C:\\Program Files\\B\\c.exe V4", "C:\\Program Files\\B\\c.exe V6"]
+mid=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+after=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+test live_renumber_sync_first_ok ... ok
+test needs_ack_then_ack_and_guard_rejects ... ok
+test legacy_rows_without_ip_family_converge ... ok
+test next_wakeup_targets_the_schedule_boundary_and_events_reevaluate ... ok
+동기화 전 ["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6", "C:\\Program Files\\B\\c.exe V4", "C:\\Program Files\\B\\c.exe V6", "C:\\Program Files\\B\\d.exe V4", "C:\\Program Files\\B\\d.exe V6"]
+sync=Ok((0, 0))
+reconcile=Ok((0, 0))
+정책 block-b Confirmed 필터기록 2
+정책 block-c Confirmed 필터기록 2
+정책 block-d Confirmed 필터기록 2
+before=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6", "C:\\Program Files\\B\\c.exe V4", "C:\\Program Files\\B\\c.exe V6"]
+mid=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6", "C:\\Program Files\\B\\c.exe V4", "C:\\Program Files\\B\\c.exe V6", "C:\\Program Files\\B\\d.exe V4", "C:\\Program Files\\B\\d.exe V6"]
+after=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6", "C:\\Program Files\\B\\c.exe V4", "C:\\Program Files\\B\\c.exe V6", "C:\\Program Files\\B\\d.exe V4", "C:\\Program Files\\B\\d.exe V6"]
+test live_renumber_then_apply ... ok
+null2: reconcile=Ok((0, 0)) sync=Ok((0, 1)) policy=Some(Confirmed) filters before=2 after=2 threat=20 want=20
+test null_key_row_hits_keyed_threat ... ok
+동기화 전 ["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+sync=Ok((0, 0))
+reconcile=Ok((0, 0))
+정책 block-b Confirmed 필터기록 2
+정책 block-c RolledBack 필터기록 0
+before=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6", "C:\\Program Files\\B\\c.exe V4", "C:\\Program Files\\B\\c.exe V6"]
+mid=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+after=["C:\\Program Files\\B\\b.exe V4", "C:\\Program Files\\B\\b.exe V6"]
+test live_renumber_then_rollback ... ok
+1 Ok((0, 0)) [(1001, Some("key-3")), (1002, Some("key-4")), (1003, Some("key-5")), (1004, Some("key-6"))]
+null1: reconcile=Ok((0, 0)) sync=Ok((0, 1)) policy=Some(Confirmed) filters before=2 after=2 threat=0 want=0
+test null_key_row_hits_policy_filter ... ok
+재시작0 Ok((2, 0))
+재시작1 Ok((0, 0))
+test negative_collision ... ok
+Ok(ApplyResult { policy_id: 1, version: 1, filters: 2, confirm_deadline: 1704067260, warnings: [], address_block_notice: None })
+null3: reconcile=Ok((0, 0)) sync=Ok((0, 1)) policy=Some(Confirmed) filters before=2 after=2 threat=20 want=20
+test null_key_row_hits_policy_filter2 ... ok
+p0: reconcile=Ok((0, 0)) sync=Ok((0, 0)) policy=Some(Confirmed) filters before=2 after=2 threat=0 want=0
+test policy_alone_renumbered ... ok
+재시작0: Ok((0, 0)) 미확인 정책=RolledBack
+재시작1: Ok((0, 0)) 미확인 정책=RolledBack
+재시작2: Ok((0, 0)) 미확인 정책=RolledBack
+test one_unrestorable_filter_blocks_every_reconcile ... ok
+test open_conds_survive_restart_even_when_root_file_is_gone ... ok
+p20: reconcile=Ok((0, 0)) sync=Ok((0, 1)) policy=Some(Confirmed) filters before=2 after=2 threat=19 want=19
+test policy_renumbered_onto_threat_ids ... ok
+threat=false reconcile=Ok((0, 0)) sync=Ok((0, 0))
+policy filters before=2 after=2 threat=0
+gone-reuse round0: Ok((4, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+gone-reuse round1: Ok((0, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+test r3_all_filters_gone_and_ids_restart_on_old_numbers ... ok
+threat=true reconcile=Ok((0, 0)) sync=Ok((0, 0))
+policy filters before=2 after=2 threat=20
+test policy_survives_renumber_with_many_threat_filters ... ok
+em1: rec=Ok((0, 0)) sync=Ok((0, 0)) emergency=Expired 정책필터=[(Some("C:\\Program Files\\B\\b.exe"), Some(V4), false), (Some("C:\\Program Files\\B\\b.exe"), Some(V6), false)] 목록=2
+test r3_emergency_ids_taken_by_policy ... ok
+em2: rec=Ok((0, 0)) sync=Ok((0, 0)) emergency=Expired 정책필터=[(Some("C:\\Program Files\\B\\b.exe"), Some(V4), false), (Some("C:\\Program Files\\B\\b.exe"), Some(V6), false)] 목록=2
+test r3_emergency_ids_taken_by_threat ... ok
+null-shift round0: Ok((0, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+em3: rec=Ok((0, 0)) sync=Ok((0, 0)) emergency=Expired 정책필터=[(Some("C:\\Program Files\\B\\b.exe"), Some(V4), false), (Some("C:\\Program Files\\B\\b.exe"), Some(V6), false)] 목록=2
+test r3_emergency_null_keys_ids_taken_by_policy ... ok
+null-shift round1: Ok((0, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+test r3_null_keys_shifted_by_one ... ok
+null-far round0: Ok((0, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+null-far round1: Ok((0, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+test r3_null_keys_shifted_far ... ok
+part-reuse round0: Ok((3, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+part-reuse round1: Ok((0, 0)) rows=4
+  before=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+  after=[
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\b.exe\") Some(V6)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V4)",
+    "Some(\"C:\\\\Program Files\\\\B\\\\c.exe\") Some(V6)",
+]
+test r3_some_filters_gone_and_new_ids_hit_vacant_old_rows ... ok
+test reconcile_rebinds_interface_filters_to_current_luid ... ok
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: attempt to write a readonly database
+test restore_all_writes_fail ... ok
+engine: 정책 필터를 다시 맞추지 못했습니다: 백엔드: FWP_E_TIMEOUT (5초 기다림)
+다른 프로그램이 WFP 를 쥔 동안: 트랜잭션 2 번 (하나에 최대 5초) / 정상: 트랜잭션 1 번, 전체 열거 2 번
+test restore_cost ... ok
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: disk full
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: disk full
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: disk full
+engine: 정책 필터를 다시 맞추지 못했습니다: sqlite: disk full
+대조마다 필터 수 [0, 0, 0, 0, 2], 되돌린 뒤 남은 필터 0
+test restore_db_fail_grows ... ok
+test rollback_to_version_restores_that_versions_open_cond ... ok
+틱마다 필터 수 [0, 0, 0, 0]
+test schedule_db_fail_grows ... ok
+test schedule_window_adds_and_removes_filters_with_midnight_wrap ... ok
+test self_heal_with_circuit_breaker_never_stops ... ok
+test reconcile_follows_filter_keys_when_bfe_renumbers ... ok
+test unconfirmed_policy_auto_rolls_back_after_60s ... ok
+알림 수 [1, 2]
+test unrestorable_told_once_forever ... ok
+test version_swap_is_one_transaction_and_failure_keeps_previous_version ... ok
+test restart_rolls_back_unconfirmed_policies ... ok
+test reconcile_restores_missing_and_removes_orphans ... ok
+test threat_filters_swap_heal_and_survive_reconcile ... ok
+
+test result: ok. 58 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 35.08s
+
+     Running unittests src\lib.rs (target\release\build\graph/ed0ca584e2af514d\out\graph-ed0ca584e2af514d.exe)
+
+running 31 tests
+test agent::tests::names_and_markers ... ok
+test ingest::host_of_tests::secrets_in_urls_do_not_reach_the_host ... ok
+test ingest::host_of_tests::redact_url_keeps_path_drops_secrets ... ok
+test install::silent_tests::keeps_only_silent_switches ... ok
+test ingest::normalize_tests::ip_forms_converge ... ok
+test install::tests::installer_names ... ok
+test install::tests::persistence_from_commands_and_tools ... ok
+test remote::tests::counter_reset_does_not_fake_burst ... ok
+test remote::tests::idle_relay_is_not_a_session ... ok
+test hash::tests::known_vector_and_missing_file ... ok
+test remote::tests::process_exit_ends_session ... ok
+test remote::tests::screen_streaming_starts_and_ends ... ok
+test remote::tests::signer_fallback_only_for_remote_vendors ... ok
+test ledger::tests::ledger_rules ... ok
+test remote::tests::tool_names ... ok
+test remote::tests::viewer_side_is_not_alarm ... ok
+test svchost::tests::only_system32_svchost ... ok
+test svchost::tests::parses_split_host_service_name ... ok
+test svchost::tests::rejects_shared_host_and_odd_values ... ok
+test udp_flow::tests::a_clock_step_backwards_starts_over ... ok
+test udp_flow::tests::a_pause_of_idle_or_longer_starts_a_new_connection ... ok
+test udp_flow::tests::different_process_port_address_or_domain_are_different_flows ... ok
+test udp_flow::tests::nothing_is_remembered_until_the_edge_is_stored ... ok
+test vault::tests::browser_needs_name_and_install_dir ... ok
+test vault::tests::debug_flags_are_kept_and_the_rest_dropped ... ok
+test vault::tests::decoy_candidates ... ok
+test vault::tests::shadow_copy_and_long_path_prefix_are_still_vault_files ... ok
+test vault::tests::vault_files_are_classified ... ok
+test udp_flow::tests::a_continuous_flow_is_one_connection_until_refresh ... ok
+test udp_flow::tests::shrinking_leaves_headroom ... ok
+test udp_flow::tests::many_destinations_never_hide_a_connection_and_memory_is_bounded ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\agent.rs (target\release\build\graph/068b39262c70a512\out\agent-068b39262c70a512.exe)
+
+running 3 tests
+test roots_skip_children_of_agents ... ok
+test activity_collects_subtree_facts ... ok
+test busy_descendants_survive_cap ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\blocked_log.rs (target\release\build\graph/388bac5732a45a7a\out\blocked_log-388bac5732a45a7a.exe)
+
+running 1 test
+test insert_load_prune ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\boot_clamp.rs (target\release\build\graph/c1059d9e341779c7\out\boot_clamp-c1059d9e341779c7.exe)
+
+running 2 tests
+test node_stored_before_the_fix_is_corrected_on_next_snapshot ... ok
+test snapshot_create_time_before_boot_is_clamped_but_key_kept ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\boot_pid_reuse.rs (target\release\build\graph/aedb5ee5dc7cf78c\out\boot_pid_reuse-aedb5ee5dc7cf78c.exe)
+
+running 2 tests
+test live_start_does_not_adopt_previous_boot_parent ... ok
+test parent_from_previous_boot_is_not_linked_after_reboot ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\cache_size.rs (target\release\build\graph/3877309b05d2f10f\out\cache_size-3877309b05d2f10f.exe)
+
+running 1 test
+test set_cache_kib_applies_to_this_connection_only ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+
+     Running tests\install.rs (target\release\build\graph/057bab7cb507e09b\out\install-057bab7cb507e09b.exe)
+
+running 4 tests
+test xray_collects_files_autoruns_remotes_origin ... ok
+test finds_outer_installer_only ... ok
+test detached_setup_started_soon_after_is_grouped_by_time ... ok
+test install_cache_matches_live_and_picks_up_new_installs ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\late_start.rs (target\release\build\graph/8c8cf74ac4e0508d\out\late_start-8c8cf74ac4e0508d.exe)
+
+running 3 tests
+test old_unresolved_node_of_reused_pid_is_not_adopted ... ok
+test late_process_start_adopts_unresolved_node ... ok
+test unresolved_node_long_after_start_is_not_adopted ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\ledger.rs (target\release\build\graph/5cf7fe10195df3e1\out\ledger-5cf7fe10195df3e1.exe)
+
+running 1 test
+test inferred_files_by_root_tag ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\nodes_by_ids_scan.rs (target\release\build\graph/387dfd699366bda2\out\nodes_by_ids_scan-387dfd699366bda2.exe)
+
+running 2 tests
+test table_is_sized_by_distinct_ids_not_by_list_length ... ok
+test full_scan_path_matches_chunk_path ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests\poc1b_rewind.rs (target\release\build\graph/23d79b986b04d671\out\poc1b_rewind-23d79b986b04d671.exe)
+
+running 8 tests
+test capi2_attributes_crl_fetch_deterministically_and_replaces_window_rule ... ok
+test batched_evidence_and_edges_match_single_lookups ... ok
+되감기: ["remote:www.rust-lang.org:443", "process:curl.exe", "process:알 수 없는 프로그램(PID 6732)", "file:curl.exe"]
+test ingests_run2_and_rewinds_curl_chain ... ok
+test scm_map_overrides_image_name_heuristic ... ok
+test signature_updates_file_node_and_service_judgement ... ok
+test projection_marks_repeated_nodes_as_seen ... ok
+test snapshot_and_process_start_dedupe_on_create_time ... ok
+CRL 노드로 들어오는 선: ["connected", "connected_via"]
+curl 의 행동 가지: ["www.rust-lang.org", "www.rust-lang.org:443", "x1.c.lencr.org:80", "yr.c.lencr.org:80", "yr1.c.lencr.org:80"]
+test attributes_cryptsvc_crl_lookup_to_curl ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+
+     Running tests\query_plans.rs (target\release\build\graph/8f8db4ad644c3ebd\out\query_plans-8f8db4ad644c3ebd.exe)
+
+running 3 tests
+test hot_raw_event_queries_use_indexes ... ok
+test connections_list_uses_covering_partial_index ... ok
+test latest_process_by_pid_uses_key_index ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\remote.rs (target\release\build\graph/88de44710aaddd66\out\remote-88de44710aaddd66.exe)
+
+running 5 tests
+test sent_recv_excludes_loopback ... ok
+test renamed_tool_found_by_valid_signer ... ok
+test running_tools_finds_live_remote_tools_only ... ok
+test session_facts_skip_service_session ... ok
+test session_facts_collects_whole_pc_in_window ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests\retention.rs (target\release\build\graph/cf4b79d7f69c4080\out\retention-cf4b79d7f69c4080.exe)
+
+running 12 tests
+test actor_edges_grow_with_time ... ok
+test policy_round_trips_through_json_and_sanitizes ... ok
+test ordinary_edges_compact_into_daily_summary_and_raw_expire ... ok
+test raw_size_tracks_inserts_and_deletes ... ok
+test size_cap_evicts_oldest_ordinary_raw_but_keeps_suspicious ... ok
+test size_victim_query_uses_ts_index_without_sort ... ok
+test suspicious_edges_survive_daily_compaction ... ok
+test suspicious_raw_kept_longer_than_ordinary_raw ... ok
+test chunked_apply_matches_single_apply ... ok
+test timeline_buckets_cover_all_edges ... ok
+test new_file_db_uses_incremental_auto_vacuum ... ok
+test size_rotation_on_large_raw_is_fast ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.42s
+
+     Running tests\snapshot_parent.rs (target\release\build\graph/15576784370f3493\out\snapshot_parent-15576784370f3493.exe)
+
+running 5 tests
+test cleanup_query_uses_indexes ... ok
+test known_create_time_still_links_real_parent ... ok
+test find_processes_dedups_by_image_latest_first ... ok
+test unknown_create_time_does_not_link_reused_pid_parent ... ok
+test reopen_removes_old_bad_snapshot_parent_edges_once ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests\traffic_hourly.rs (target\release\build\graph/64c23d847b9f89e6\out\traffic_hourly-64c23d847b9f89e6.exe)
+
+running 2 tests
+test hour_bucket_floors_to_hour ... ok
+test bytes_and_conns_accumulate_per_hour ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\udp_flow_ingest.rs (target\release\build\graph/5145e0e4801c3586\out\udp_flow_ingest-5145e0e4801c3586.exe)
+
+running 8 tests
+test a_fresh_ingester_forgets_flows_so_nothing_is_hidden_after_a_failed_batch ... ok
+test a_stopped_process_forgets_its_flows ... ok
+test a_reused_pid_gets_its_own_first_connection ... ok
+test a_second_domain_behind_the_same_address_is_a_new_connection ... ok
+test domain_case_does_not_split_a_flow ... ok
+test continuing_udp_sends_still_count_as_recent_user_connects ... ok
+test service_udp_is_not_folded_except_dns_transport ... ok
+test a_udp_flow_sent_every_second_makes_one_edge_and_one_raw_event ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests\url_redact.rs (target\release\build\graph/1376627c438494d9\out\url_redact-1376627c438494d9.exe)
+
+running 2 tests
+test old_urls_are_redacted_once_and_domain_cells_merge ... ok
+test concurrent_open_of_old_db_does_not_fail ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+
+     Running tests\views.rs (target\release\build\graph/a654994c3661af87\out\views-a654994c3661af87.exe)
+
+running 13 tests
+test consistency_counts ... ok
+test connections_are_aggregated_per_process_remote_with_bytes ... ok
+test cut_targets_from_file_root_include_descendants_and_mark_system ... ok
+test connections_between_cuts_the_window_and_keeps_remote_first_seen ... ok
+test file_hash_is_recorded_once_and_change_is_detected ... ok
+test ingest_gaps_are_recorded_and_queried ... ok
+test descendant_images_and_addresses_by_image ... ok
+test process_detail_has_signature_origin_children_and_autoruns ... ok
+test inflated_origin_side_cannot_push_out_actions ... ok
+test project_is_capped_at_hub_nodes ... ok
+busy batches=500 worst engine wait=129.7µs
+test deferred_upgrade_fails_but_begin_write_waits ... ok
+test rare_writer_is_not_starved_by_busy_writer ... ok
+test two_connections_open_same_file_concurrently ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.48s
+
+     Running unittests src\lib.rs (target\release\build\svc/e7e42b3e3ffa50b1\out\svc-e7e42b3e3ffa50b1.exe)
+
+running 74 tests
+test blocked::recent_tests::backfill_is_recorded_but_not_counted ... ok
+test blocked::tests::full_channel_counts_lost_instead_of_blocking ... ok
+test blocked::tests::only_our_filters_are_counted_per_hour ... ok
+test change::tests::book_caps_and_expires ... ok
+test blocked::recent_tests::recent_keeps_all_providers_dedups_and_caps ... ok
+test change::tests::lines_are_cleaned_tail_kept_and_digest_covers_full_content ... ok
+test change::tests::sections_are_capped_so_later_sections_stay_visible ... ok
+test change::tests::uuid_shape_and_uniqueness ... ok
+test defender::tests::cmdline_counts_pick ... ok
+test defender::tests::iso ... ok
+test defender::tests::modes_and_policy_wins ... ok
+test defender::tests::parse_1123 ... ok
+test defender::tests::select_bookmark ... ok
+test dispatch::open_conn_tests::open_connection_words_and_external_filter ... ok
+test dispatch::narr_key_tests::big_story_key_ignores_small_growth ... ok
+test dns_gate::tests::a_dead_thread_is_never_shown_as_on ... ok
+test dns_gate::tests::a_failing_server_is_passed_over_and_total_failure_is_said ... ok
+test dns_gate::tests::a_known_name_is_not_answered_by_a_later_adapter ... ok
+test blocked::persist_tests::records_survive_restart_and_backfill_overlap_is_skipped ... ok
+test blocked::persist_tests::only_threat_list_drops_reach_the_blocked_items_table ... ok
+test dns_gate::tests::a_missing_kind_is_not_a_missing_name ... ok
+test dns_gate::tests::an_empty_answer_does_not_hide_an_address ... ok
+test dns_gate::tests::another_adapter_may_know_the_name ... ok
+test dns_gate::tests::blocked_answers_never_wait_for_a_dead_server ... ok
+test dns_gate::tests::dead_adapters_do_not_use_up_the_threads ... ok
+test dns_gate::tests::a_vpn_that_drops_public_names_does_not_slow_them ... ok
+test dns_gate::tests::forged_answers_are_ignored ... ok
+test dns_gate::tests::a_line_thought_dead_still_gets_a_moment ... ok
+test dns_gate::tests::it_can_be_restarted_at_once ... ok
+test dns_gate::tests::idle_connections_do_not_starve_udp ... ok
+test dns_gate::tests::listed_names_are_answered_here_and_others_pass_unchanged ... ok
+test dns_gate::tests::every_query_is_answered_within_a_second ... ok
+test dns_gate::tests::a_dead_server_is_asked_last_for_a_while ... ok
+test dns_gate::tests::split_names_keep_the_first_adapter ... ok
+test dns_gate::tests::one_slow_name_counts_once ... ok
+test dns_gate::tests::tcp_works_and_junk_does_not_stop_it ... ok
+test dns_gate::tests::the_first_adapter_wins ... ok
+test dns_gate::tests::turning_off_wins_over_a_late_on ... ok
+test emergency::tests::rdp_client_ips_are_parsed_from_wts_names ... ok
+test emergency::tests::system_images_are_not_allowed_as_remote_tools ... ok
+test first_run::tests::settings_defaults_and_bad_values ... ok
+test first_run::tests::story_line_is_facts_only ... ok
+test perfdiag::tests::parse_cpu_sets_stops_on_bad_length ... ok
+test perfdiag::tests::parse_cpu_sets_walks_by_size_and_skips_unknown ... ok
+test dns_gate::tests::the_probe_says_whether_queries_really_arrive ... ok
+test policy_view::address_tests::address_text_shows_host_port_proto ... ok
+test policy_view::tests::long_paths_are_shortened_and_cut_names_give_root ... ok
+test policy_view::tests::summary_reads_like_a_sentence ... ok
+test remote_watch::tests::inbound_hourly_tally ... ok
+test remote_watch::tests::rdp_sessions_start_and_end ... ok
+test remote_watch::tests::rdp_signals ... ok
+test perfdiag::tests::thread_cpu_split_reads_both_parts ... ok
+test runtime::judge_gap_tests::slow_judgment_gets_idle_time ... ok
+test runtime::tests::counts_do_not_push_timings_out_of_the_top_list ... ok
+test resolver::tests::list_exes_descendants_and_hash_guard ... ok
+test runtime::tests::first_crossing_notifies_even_without_chapter_change ... ok
+test runtime::tests::mean_mhz_skips_unfilled_slots ... ok
+test runtime::tests::prebuild_backoff_ends_after_retry_window ... ok
+test runtime::tests::engine_busy_ms_counts_while_guarded ... ok
+test threat::tests::a_small_change_touches_only_its_own_area ... ok
+test threat::tests::specs_cover_every_address_in_both_directions ... ok
+threat: 저장한 키를 읽지 못했습니다: 시험
+test threat_key::tests::a_key_survives_a_restart_and_is_never_written_in_the_clear ... ok
+test triage::tests::filter_and_counts ... ok
+test triage::tests::legacy_row_without_seen_dst_is_backfilled_not_recurred ... ok
+test triage::tests::new_then_act_then_close_logs_each_step ... ok
+test triage::tests::prune_old_log_and_orphan_state ... ok
+test triage::tests::recur_on_new_destination_and_cap_note ... ok
+test triage::tests::recur_only_when_chapter_rises ... ok
+test win::authn::tests::release_pin_must_be_64_hex ... ok
+test win::data_dir::tests::our_name_only_accepts_our_folders ... ok
+test win::pipe_name::tests::name_format ... ok
+test runtime::tests::thread_cpu_time_counts_work_not_sleep ... ok
+test dns_gate::tests::one_slow_name_does_not_take_an_adapter_out ... ok
+test dns_gate::tests::tcp_failures_do_not_count_and_waiting_threads_do ... ok
+
+test result: ok. 74 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.07s
+
+     Running unittests src\bin\defender-probe.rs (target\release\build\svc/532e750159e41f25\out\defender_probe-532e750159e41f25.exe)
+     Running unittests src\bin\story-firewall-svc.rs (target\release\build\svc/03f1bb2824c1f031\out\story_firewall_svc-03f1bb2824c1f031.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\svc-dev.rs (target\release\build\svc/86f3b9353adec2a0\out\svc_dev-86f3b9353adec2a0.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src\bin\svc-poc.rs (target\release\build\svc/0ad85670d52cacf8\out\svc_poc-0ad85670d52cacf8.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\blocked_rule_kind.rs (target\release\build\svc/c4778683a93bac7d\out\blocked_rule_kind-c4778683a93bac7d.exe)
+
+running 1 test
+test rule_kinds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\cut.rs (target\release\build\svc/291ec2bf35344e85\out\cut-291ec2bf35344e85.exe)
+
+running 4 tests
+test cut_yaml_survives_hostile_paths ... ok
+test injected_host_is_not_path_blocked_and_its_children_are_not_targets ... ok
+test unknown_image_is_filled_from_live_process_and_dns_is_kept_open ... ok
+test root_hash_match_changed_missing_unrecorded ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\demo_preexisting.rs (target\release\build\svc/ba1c49ff1945406a\out\demo_preexisting-ba1c49ff1945406a.exe)
+
+running 3 tests
+test every_filled_step_has_an_item ... ok
+test first_poll_connections_are_marked_already_open ... ok
+test demo_has_one_stale_and_one_fresh_preexisting_story ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\first_run.rs (target\release\build\svc/62cacc071d638e13\out\first_run-62cacc071d638e13.exe)
+
+running 11 tests
+test downloaded_unsigned_first_run_is_target_second_run_is_not ... ok
+test downloaded_with_unknown_signature_becomes_target_at_expiry ... ok
+test overwritten_same_path_is_first_run_again ... ok
+test hash_change_without_write_edge_is_first_run_again ... ok
+test umbrella_auto_rollback_pause_and_off_stop_blocking ... ok
+test preexisting_snapshot_process_is_not_a_first_run ... ok
+test signed_local_installer_and_user_normal_are_handled ... ok
+test rerun_of_watched_path_waits_for_fresh_hash ... ok
+test umbrella_must_be_confirmed_before_child_blocks_and_children_expire ... ok
+test unsigned_installer_is_blocked_but_system_image_and_our_service_are_not ... ok
+test umbrella_child_filters_are_capped ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+     Running tests\integration.rs (target\release\build\svc/91fc1d483c17c300\out\integration-91fc1d483c17c300.exe)
+
+running 27 tests
+test a23_staged_change_expires ... ok
+test a19_connections_listeners_and_process_detail ... ok
+test a23_change_stage_get_commit_and_digest_guard ... ok
+test a24_flooded_children_do_not_push_addresses_out_of_approval_summary ... ok
+test a29_squat_event_links_to_graph_process_node_and_is_listed_for_users ... ok
+test admin_is_rechecked_per_mutation ... ok
+test agents_list_reads_precomputed_cache ... ok
+test a30_standard_user_sees_only_own_session_and_system ... ok
+test auto_destroy_response_cuts_unsigned_origin_without_asking ... ok
+test baseline_uses_filetime_and_learns_daily ... ok
+test blocked_recent_filters_whole_ring_before_limit ... ok
+test demo_with_session_shows_payload_story_to_standard_user ... ok
+test duplicate_time_changed_is_coalesced_without_swallowing_commands ... ok
+test emergency_block_start_confirm_expire_and_stop ... ok
+test a19_cut_preview_apply_blocks_then_terminates_and_fills_new_children ... ok
+test apply_needs_ack_then_ack_confirm_and_auto_rollback_notification ... ok
+test hello_is_mandatory_and_version_negotiated ... ok
+test a30_session_arriving_after_judge_hides_story_without_rejudge ... ok
+test recovery_inhibit_story_and_process_root_feedback_is_refused ... ok
+test retention_runs_after_judge_and_uses_settings ... ok
+test signature_failure_rejects_connection_and_non_admin_cannot_mutate ... ok
+test story_card_says_whether_root_process_is_running_now ... ok
+test system_image_lists_match_between_graph_and_dsl ... ok
+test first_run_watch_settings_notify_and_story_line ... ok
+test ingest_judge_story_events_and_suspicious_notification ... ok
+test triage_states_filter_and_recurrence_reopens_and_notifies ... ok
+test hello_answers_while_engine_is_busy ... ok
+
+test result: ok. 27 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.07s
+
+     Running tests\investigate.rs (target\release\build\svc/c0f46d9528672964\out\investigate-c0f46d9528672964.exe)
+
+running 3 tests
+test registered_signed_native_host_is_known_normal ... ok
+test lookalike_in_other_folder_is_not_matched ... ok
+test unsigned_registered_host_is_not_marked_normal ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests\perf_scale.rs (target\release\build\svc/e2bd5ef2eacc7b71\out\perf_scale-e2bd5ef2eacc7b71.exe)
+
+running 1 test
+test screen_queries_within_two_seconds has been running for over 60 seconds
+PERF ingest ms=132237
+PERF scale n=20000 raw=28044 edges=36024 db_mb=13
+PERF latest_process_by_pid x200 (process nodes 20k) ms=3
+PERF judge.run(periodic) ms=73
+PERF judge.incremental(first = full) ms=70
+PERF judge.incremental(+1 minute) ms=11
+PERF judge.incremental(+1 minute) ms=11
+PERF judge.incremental(+1 minute) ms=11
+PERF judge.incremental(+1 minute) ms=11
+PERF judge.incremental(+1 minute) ms=11
+PERF judge periodic: full_ms=73 incremental_first_full_ms=70 incremental_steady_avg_ms=11 max_ms=11
+PERF story.today(24h, cold) ms=168
+PERF connections.list(300s) ms=10
+PERF connections.list(86400s) ms=16
+PERF connections.list(604800s) ms=16
+PERF process.detail(busiest) ms=6
+PERF process.find("ch") ms=7
+PERF collector.health gaps(24h) ms=0
+PERF stories=20 scores=[(55, "tool0.exe"), (55, "tool1.exe"), (55, "tool2.exe"), (55, "tool3.exe"), (55, "tool4.exe"), (55, "tool5.exe"), (55, "tool6.exe"), (55, "tool7.exe"), (55, "tool8.exe"), (55, "tool9.exe"), (55, "tool10.exe"), (55, "tool11.exe"), (55, "tool12.exe"), (55, "tool13.exe"), (55, "tool14.exe"), (55, "tool15.exe"), (55, "tool16.exe"), (55, "tool17.exe"), (55, "tool18.exe"), (55, "tool19.exe")]
+PERF story.events narrate(cold, 20 stories) ms=3
+PERF installs.list ms=17
+PERF story.events root_exec(file root 8k executions) ms=0
+PERF judge.assess(read path, startup only) ms=72
+PERF reader thread story.today(cold) ms=161
+PERF retention.apply(+4d, first run) ms=6133
+PERF retention compacted=21200 summaries=3837 raw_deleted=0
+PERF retention.apply(again, steady) ms=5
+PERF summary n=20000 judge_ms=73 assess_ms=72 retention_first_ms=6133 retention_steady_ms=5 screen_max_ms=168
+test screen_queries_within_two_seconds ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 160.58s
+
+     Running tests\reader.rs (target\release\build\svc/ba51abb2e3daf58a\out\reader-ba51abb2e3daf58a.exe)
+
+running 10 tests
+test dec_saturating_stops_at_zero ... ok
+test gate_submits_directly_and_bounds_queue ... ok
+test connections_list_until_is_validated_and_cuts_window ... ok
+test demo_with_session_is_visible_to_that_session ... ok
+test handler_answers_heavy_reads_while_engine_is_stuck ... ok
+test reader_story_events_matches_direct_and_needs_snapshot ... ok
+test reader_matches_inline_and_cannot_write ... ok
+test story_lane_answers_while_db_lane_is_full ... ok
+test story_with_unverifiable_edge_is_hidden_from_users ... ok
+test stale_snapshot_with_unknown_session_never_shows_other_users_story ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.69s
+
+     Running tests\threat.rs (target\release\build\svc/dc3935fcee459050\out\threat-dc3935fcee459050.exe)
+
+running 83 tests
+test a_late_answer_for_the_old_key_is_dropped ... ok
+threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): sqlite: disk full
+threat: cins 반영 380ms (읽기·저장 73, 이름·사본 0, 필터 307)
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+threat: cins 반영 382ms (읽기·저장 28, 이름·사본 0, 필터 354)
+threat: cins 반영 306ms (읽기·저장 12, 이름·사본 0, 필터 293)
+threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): sqlite: disk full
+test a_failed_filter_record_does_not_leak_filters ... ok
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+off={"error":{"code":-32603,"message":"internal error: 적용하고 저장했습니다. 다만 예비 사본은 적지 못해 1분 안에 다시 적습니다: sqlite: disk full"},"id":1,"jsonrpc":"2.0"} n=0
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+재시작 뒤 on=false n=0
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+test ahead_mirror_revives_what_was_turned_off ... ok
+threat: phishtank 반영 350ms (읽기·저장 55, 이름·사본 0, 필터 295)
+test a_feed_without_a_key_does_not_hold_the_others ... ok
+threat: cins 반영 324ms (읽기·저장 29, 이름·사본 0, 필터 294)
+threat: db open failed: sqlite: unable to open database file: C:\Users\RUNNER~1\AppData\Local\Temp\sf-svc-threat-bridge-6972\threat.db
+threat: cins 반영 291ms (읽기·저장 41, 이름·사본 0, 필터 250)
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+test an_unusable_list_file_is_bridged_and_recovers ... ok
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+threat: db open failed: sqlite: disk full
+test an_unwritable_list_file_does_not_hammer_the_provider ... ok
+test app_block_survives_losing_the_list_file_and_caps_floods ... ok
+log blocked: loaded 0 rows from db
+on=false apps.on=true err=null due=0 off_apps={"id":1,"jsonrpc":"2.0","result":{"ok":true}}
+test apps_only_and_both_records_lost ... ok
+[("ip", "45.1.1.1", 1)]
+test backfilled_drop_counts_for_another_address ... ok
+threat: cins 반영 268ms (읽기·저장 26, 이름·사본 0, 필터 241)
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+off={"error":{"code":-32603,"message":"internal error: 적용하고 저장했습니다. 다만 예비 사본은 적지 못해 1분 안에 다시 적습니다: sqlite: disk full"},"id":1,"jsonrpc":"2.0"} n=0
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+threat: db open failed: sqlite: unable to open database file: C:\Users\RUNNER~1\AppData\Local\Temp\sf-svc-threat-r5a-6972\threat.db
+on=false apps=true due=0
+test apps_only_no_wfp_turns_list_on ... ok
+threat: cins 반영 235ms (읽기·저장 0, 이름·사본 0, 필터 235)
+파일이 돌아온 뒤 on=false n=0
+test auto_fetch_makes_stale_mirror_win ... ok
+threat: cins 반영 351ms (읽기·저장 30, 이름·사본 0, 필터 320)
+threat: cins 반영 316ms (읽기·저장 30, 이름·사본 0, 필터 285)
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+threat: cins 반영 300ms (읽기·저장 18, 이름·사본 0, 필터 281)
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+res={"id":1,"jsonrpc":"2.0","result":{"blocked":true,"ok":true,"value":"45.1.1.1"}}
+test block_again_while_lost ... ok
+threat: cins 반영 405ms (읽기·저장 41, 이름·사본 0, 필터 363)
+test changes_made_while_the_file_is_unwritable_reach_the_file_later ... ok
+threat: cins 반영 440ms (읽기·저장 43, 이름·사본 0, 필터 397)
+broken=null .6=false .7=true due=["spamhaus_drop_v4", "spamhaus_drop_v6", "ipsum3", "hagezi_tif_ip", "feodo", "kisa_2024", "kisa_2023", "hagezi_tif", "cert_pl", "phishing_db", "phishtank"]
+test clock_back_new_list_reverts ... ok
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+파일을 못 연 채 시작: 푼 45.1.1.1 막힘=false
+threat: db open failed: sqlite: unable to open database file: C:\Users\RUNNER~1\AppData\Local\Temp\sf-svc-threat-r4e-6972\threat.db
+off={"id":1,"jsonrpc":"2.0","result":{"ok":true}} n=0
+61초 뒤 on=false n=0
+test clock_back_off_is_undone ... ok
+log blocked: loaded 0 rows from db
+log blocked: loaded 1 rows from db
+threat: cins 반영 365ms (읽기·저장 31, 이름·사본 0, 필터 333)
+threat: cins 반영 345ms (읽기·저장 27, 이름·사본 0, 필터 317)
+threat: cins 반영 389ms (읽기·저장 32, 이름·사본 0, 필터 356)
+[("app", "c:\\a.exe", 1)]
+test deleted_before_asked_takes_old_name ... ok
+said=0 real=0 filters=2 ip=true err="백엔드: 시험: BFE 오류"
+test counts_after_external_delete ... ok
+err={"code":-32603,"message":"internal error: 시험: 앱 조건 실패"} on=false filters=0 real=0
+threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): sqlite: disk full
+test combined_set_failure_leaves_ip_filters ... ok
+err=null said=0 real=0 filters=2 ip_blocked=true
+test counts_after_record_failure ... ok
+threat: cins 반영 342ms (읽기·저장 33, 이름·사본 0, 필터 308)
+threat: ipsum3 반영 332ms (읽기·저장 32, 이름·사본 0, 필터 299)
+threat: cert_pl 반영 208ms (읽기·저장 34, 이름·사본 174, 필터 0)
+threat: cins 반영 333ms (읽기·저장 40, 이름·사본 0, 필터 293)
+threat: cins 반영 361ms (읽기·저장 28, 이름·사본 0, 필터 333)
+res={"id":1,"jsonrpc":"2.0","result":{"ok":true}}
+threat: 필터 번호를 고쳐 적지 못했습니다: sqlite: database is locked
+blocked after disable=false later=false
+test domain_blocking_can_be_undone_while_filters_fail ... ok
+test disabled_feed_stays_blocked_while_another_is_lost ... ok
+test domains_are_blocked_only_when_the_gate_is_really_on ... ok
+threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): sqlite: database is locked
+대조 한 번 879.7422ms
+test engine_db_locked_event_stall ... ok
+log blocked: loaded 0 rows from db
+test hits_never_recorded_after_corrupt_file_recovers ... ok
+threat: spamhaus_drop_v4 반영 291ms (읽기·저장 23, 이름·사본 0, 필터 267)
+threat: cins 반영 298ms (읽기·저장 20, 이름·사본 0, 필터 278)
+threat: 목록 파일을 읽지 못해 다시 엽니다: sqlite: file is not a database
+threat: 목록 파일이 깨져 옆으로 치우고 새로 만듭니다: file is not a database
+over=1
+threat: ipsum3 반영 350ms (읽기·저장 36, 이름·사본 0, 필터 313)
+test flood_unblocks_running_program ... ok
+off={"id":1,"jsonrpc":"2.0","result":{"ok":true}} n=0
+threat: kisa_2024 반영 314ms (읽기·저장 40, 이름·사본 0, 필터 274)
+25분 뒤 off={"id":1,"jsonrpc":"2.0","result":{"ok":true}} n=0 status=null
+test file_corrupted_while_running ... ok
+threat: kisa_2023 반영 202ms (읽기·저장 19, 이름·사본 0, 필터 182)
+threat: cert_pl 반영 204ms (읽기·저장 63, 이름·사본 0, 필터 140)
+threat: cins 반영 373ms (읽기·저장 43, 이름·사본 0, 필터 329)
+threat: cins: 목록이 아니라 웹 페이지가 왔습니다
+test failed_updates_keep_blocking_and_retry_later ... ok
+threat: cins 반영 324ms (읽기·저장 48, 이름·사본 0, 필터 276)
+rel={"id":1,"jsonrpc":"2.0","result":{"blocked":false,"ok":true,"value":"c:\\users\\u\\downloads\\악성 x.exe"}}
+off={"id":1,"jsonrpc":"2.0","result":{"ok":true}} apps=[]
+test hold_blocks_app_off ... ok
+threat: cins 반영 475ms (읽기·저장 109, 이름·사본 0, 필터 365)
+err="저장한 목록을 읽지 못했습니다. 새로 받을 때까지 이전 규칙을 그대로 둡니다" filters=2 items=[{"apps":[{"app":"a","dir":"out","n":1,"rport":443}],"blocked":true,"first":1700000000,"kind":"ip","last":1700000000,"lists":[],"n":1,"value":"45.1.1.1"}] 실제=true
+test hold_says_not_blocked ... ok
+a={"id":1,"jsonrpc":"2.0","result":{"ok":true}} ip={"error":{"code":-32603,"message":"internal error: 저장한 목록을 읽지 못했습니다. 새로 받을 때까지 이전 규칙을 그대로 둡니다"},"id":1,"jsonrpc":"2.0"} apps=false on=true 필터=2
+주소로 찾기 0
+threat: cins 반영 372ms (읽기·저장 27, 이름·사본 0, 필터 344)
+threat: ipsum3 반영 365ms (읽기·저장 32, 이름·사본 0, 필터 333)
+filters=2 err="백엔드: 시험: BFE 오류" item.blocked=false 실제=false
+test item_says_blocked_when_its_filter_is_gone ... ok
+threat: cins 반영 335ms (읽기·저장 46, 이름·사본 0, 필터 289)
+test hold_off_and_app_off_stick ... ok
+threat: cins 반영 343ms (읽기·저장 28, 이름·사본 0, 필터 314)
+threat: ipsum3 반영 322ms (읽기·저장 30, 이름·사본 0, 필터 292)
+filters=3 err="백엔드: 시험: BFE 오류" item.blocked=true 실제=true
+test item_says_not_blocked_after_restart_with_failure ... ok
+log blocked: loaded 0 rows from db
+이름 물음 1번째
+이름 물음 2번째
+threat: cins 반영 353ms (읽기·저장 46, 이름·사본 0, 필터 306)
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+[("app", "c:\\b.exe", 1), ("app", "c:\\a.exe", 1)]
+test live_renumber_blames_wrong_program ... ok
+threat: cins 반영 250ms (읽기·저장 0, 이름·사본 0, 필터 250)
+threat: cins 반영 321ms (읽기·저장 35, 이름·사본 0, 필터 286)
+broken=null 새 주소 막힘=true 빠진 주소 막힘=false cins={"enabled":true,"entries":4,"every_secs":86400,"has_key":false,"home":"https://cinsscore.com/","id":"cins","key_err":false,"key_page":null,"last_err":null,"last_ok":1700000000,"last_try":1700000000,"license":"정식 라이선스 없음 (제공자: 원하는 방식으로 사용 가능)","lost":false,"name":"CINS Army","names":0,"next_try":1700086400,"shared":0}
+jobs=11 (cins 다시 받기 예정 86339)
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+test list_received_in_memory_is_lost_on_recovery ... ok
+threat: ipsum3 반영 326ms (읽기·저장 28, 이름·사본 0, 필터 298)
+threat: cins 반영 272ms (읽기·저장 0, 이름·사본 0, 필터 272)
+test lists_that_come_together_are_applied_once ... ok
+재시작 뒤 새 주소=true 빠진 주소=false
+test list_received_in_memory_is_lost_on_restart ... ok
+test long_prefix_path ... ok
+apps=["c:\\users\\u\\downloads\\악성 x.exe", "d:\\t\\b.exe"] err=null
+test locked_blocked_program_released_when_record_missing ... ok
+threat: cins 반영 342ms (읽기·저장 31, 이름·사본 0, 필터 310)
+threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): sqlite: database is locked
+threat: sqlite: database is locked
+threat: 상태 사본을 적지 못했습니다: sqlite: database is locked
+풀기 666.9097ms {"error":{"code":-32603,"message":"internal error: 적용하고 저장했습니다. 다만 예비 사본은 적지 못해 1분 안에 다시 적습니다: sqlite: database is locked"},"id":1,"jsonrpc":"2.0"}
+test locked_threat_db_stalls_engine ... ok
+test locked_engine_db_stall ... ok
+threat: cins 반영 796ms (읽기·저장 58, 이름·사본 0, 필터 737)
+test many_domains_do_not_push_out_addresses ... ok
+log blocked: loaded 0 rows from db
+log blocked: loaded 1 rows from db
+log blocked: loaded 3102 rows from db
+threat: cins 반영 297ms (읽기·저장 33, 이름·사본 0, 필터 263)
+old=(1125899906842624, None) x=(1125899906842625, Some("StoryFirewall threat: 차단 목록 · 서명 없는 프로그램: c:\\x.exe")) z=(7, Some("StoryFirewall threat: 차단 목록 · 서명 없는 프로그램: c:\\z.exe"))
+threat: cins 반영 325ms (읽기·저장 61, 이름·사본 0, 필터 263)
+test moved_number_reused ... ok
+threat: cins 반영 287ms (읽기·저장 13, 이름·사본 0, 필터 273)
+log blocked: loaded 0 rows from db
+test many_scans_do_not_hide_what_the_user_wants_to_release ... ok
+log blocked: loaded 1 rows from db
+log blocked: loaded 2 rows from db
+test moves_twice_keep_names ... ok
+바뀐 상태 없이 주소 사본을 다시 쓴 횟수 0/10
+test mirror_rewritten_on_every_run ... ok
+threat: cins 반영 356ms (읽기·저장 22, 이름·사본 0, 필터 334)
+threat: cins 반영 330ms (읽기·저장 17, 이름·사본 0, 필터 312)
+test nothing_is_fetched_or_blocked_until_turned_on ... ok
+threat: cins 반영 325ms (읽기·저장 28, 이름·사본 0, 필터 296)
+threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): sqlite: database is locked
+threat: cins 반영 201ms (읽기·저장 25, 이름·사본 0, 필터 175)
+threat: 상태 사본을 적지 못했습니다: sqlite: database is locked
+off={"error":{"code":-32603,"message":"internal error: 적용하고 저장했습니다. 다만 예비 사본은 적지 못해 1분 안에 다시 적습니다: sqlite: database is locked"},"id":1,"jsonrpc":"2.0"} n=0
+threat: db open failed: sqlite: unable to open database file: C:\Users\RUNNER~1\AppData\Local\Temp\sf-svc-threat-b16-6972\threat.db
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+off={"error":{"code":-32603,"message":"internal error: 지금은 적용됐지만 저장하지 못했습니다. PC 나 서비스를 다시 시작하면 전 상태로 돌아갈 수 있습니다: sqlite: disk full"},"id":1,"jsonrpc":"2.0"} n=0
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+threat: cins 반영 389ms (읽기·저장 66, 이름·사본 0, 필터 322)
+threat: db open failed: sqlite: unable to open database file: C:\Users\RUNNER~1\AppData\Local\Temp\sf-svc-threat-b16-6972\threat.db
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+after restart on=true n=2
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+test off_while_broken_and_mirror_unwritable ... ok
+파일을 잃고 재시작: on=false n=0
+test off_ok_with_stale_mirror_then_file_lost ... ok
+batch 268.1676ms
+evil 막힘=true
+test old_blocked_program_forgotten_by_newer_ones ... ok
+threat: cins 반영 376ms (읽기·저장 27, 이름·사본 0, 필터 348)
+threat: cins 반영 292ms (읽기·저장 17, 이름·사본 0, 필터 275)
+err="백엔드: 시험: BFE 오류" item=false 실제 나감=false 들어옴=true
+test one_direction_gone_still_says_blocked ... ok
+threat: cins 반영 446ms (읽기·저장 38, 이름·사본 0, 필터 408)
+threat: 목록 파일이 깨져 옆으로 치우고 새로 만듭니다: file is not a database
+list_keys 3번, 329.0766ms, 필터 1800
+test one_locked_program_makes_a_thousand_enumerations ... ok
+test one_impossible_program_does_not_stop_the_rest ... ok
+threat: cins 반영 312ms (읽기·저장 28, 이름·사본 0, 필터 283)
+test losing_the_list_file_keeps_blocking_and_stays_controllable ... ok
+threat: cins 반영 318ms (읽기·저장 21, 이름·사본 0, 필터 296)
+test one_unreadable_saved_list_keeps_its_addresses_blocked ... ok
+threat: cins 반영 357ms (읽기·저장 28, 이름·사본 0, 필터 328)
+threat: db open failed: sqlite: unable to open database file: C:\Users\RUNNER~1\AppData\Local\Temp\sf-svc-threat-r3b-6972\threat.db
+threat: cins 반영 332ms (읽기·저장 20, 이름·사본 0, 필터 312)
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+off={"error":{"code":-32603,"message":"internal error: 지금은 적용됐지만 저장하지 못했습니다. PC 나 서비스를 다시 시작하면 전 상태로 돌아갈 수 있습니다: sqlite: disk full"},"id":1,"jsonrpc":"2.0"} n=0
+threat: 목록 파일이 깨져 옆으로 치우고 새로 만듭니다: database disk image is malformed
+다시 시작하지 않고 61초 뒤 on=false n=0
+test open_failed_then_both_recover_reverts_without_restart ... ok
+threat: cins 반영 309ms (읽기·저장 23, 이름·사본 0, 필터 285)
+threat: cins 반영 338ms (읽기·저장 61, 이름·사본 0, 필터 276)
+[apps] 30분 뒤 status.error=null release={"id":1,"jsonrpc":"2.0","result":{"blocked":false,"ok":true,"value":"45.1.1.2"}} 새 목록 반영=true .2 막힘=false bad파일=true
+test page_apps ... ok
+threat: 목록 파일이 깨져 옆으로 치우고 새로 만듭니다: database disk image is malformed
+threat: cins 반영 262ms (읽기·저장 28, 이름·사본 0, 필터 234)
+threat: 목록 파일이 깨져 옆으로 치우고 새로 만듭니다: database disk image is malformed
+threat: cins 반영 294ms (읽기·저장 24, 이름·사본 0, 필터 270)
+[hits] 30분 뒤 status.error=null release={"id":1,"jsonrpc":"2.0","result":{"blocked":false,"ok":true,"value":"45.1.1.2"}} 새 목록 반영=true .2 막힘=false bad파일=true
+test page_hits ... ok
+test paths_that_slip ... ok
+threat: cins 반영 294ms (읽기·저장 28, 이름·사본 0, 필터 265)
+[releases] 30분 뒤 status.error=null release={"id":1,"jsonrpc":"2.0","result":{"blocked":false,"ok":true,"value":"45.1.1.2"}} 새 목록 반영=true .2 막힘=false bad파일=true
+test page_releases ... ok
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+재시작 뒤 apps=["c:\\users\\u\\downloads\\악성 x.exe"] status={"blocked":1,"elsewhere":0,"error":null,"items":[{"blocked":true,"last":1700000000,"net":false,"path":"C:\\Users\\u\\Downloads\\악성 x.exe","status":"nosignature","value":"c:\\users\\u\\downloads\\악성 x.exe"}],"matched":1,"on":true,"over":0,"total":1,"will":1}
+test program_blocked_in_memory_is_released_by_restart ... ok
+threat: ipsum3 반영 467ms (읽기·저장 84, 이름·사본 0, 필터 382)
+test programs_run_before_the_feature_are_read_from_the_graph ... ok
+filters=398 status=353.4µs release=422.8097ms
+test real_size_lists_stay_fast ... ok
+log blocked: loaded 0 rows from db
+NULL keys=0
+state=(Number(3), 3, Number(0)) wfp=["d:\\t\\a.exe", "d:\\t\\b.exe", "d:\\t\\c.exe"] err=null
+log blocked: loaded 1 rows from db
+test reboot_after_add_threat ... ok
+threat: 상태 사본을 적지 못했습니다: sqlite: disk full
+[("app", "c:\\t\\b.exe", 1), ("app", "c:\\t\\a.exe", 1)]
+test renumbered_filter_blames_the_wrong_program ... ok
+on=true err=null n=2
+test received_with_stale_mirror_then_file_lost ... ok
+threat: cins 반영 339ms (읽기·저장 25, 이름·사본 0, 필터 314)
+log blocked: loaded 0 rows from db
+log blocked: loaded 1 rows from db
+threat: cins 반영 318ms (읽기·저장 19, 이름·사본 0, 필터 299)
+threat: cins 반영 321ms (읽기·저장 27, 이름·사본 0, 필터 294)
+[("app", "c:\\a.exe", 6)]
+test resolver_dead_loses_hits ... ok
+test release_one_by_one_through_rpc_and_across_restart ... ok
+threat: cins 반영 308ms (읽기·저장 45, 이름·사본 0, 필터 263)
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: database is locked
+풀기 509.7885ms
+threat: db open failed: sqlite: database is locked
+due 334.0887ms broken="차단 목록 저장 파일에 쓰지 못했습니다: database is locked"
+test reopen_of_locked_file_stalls_engine ... ok
+threat: db open failed: sqlite: database is locked
+엔진이 첫 명령에 답하기까지 1.3081847s ok=true
+test reopen_of_exclusively_locked_file ... ok
+on=false filters=0 apps.blocked=1 real_filters=3 err="백엔드: 시험: BFE 오류"
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: database is locked
+test restart_while_apply_fails ... ok
+threat: cins 반영 665ms (읽기·저장 348, 이름·사본 0, 필터 317)
+cins={"enabled":true,"entries":6,"every_secs":86400,"has_key":false,"home":"https://cinsscore.com/","id":"cins","key_err":false,"key_page":null,"last_err":null,"last_ok":1700000000,"last_try":1700000000,"license":"정식 라이선스 없음 (제공자: 원하는 방식으로 사용 가능)","lost":false,"name":"CINS Army","names":0,"next_try":1700086400,"shared":0}
+6시간 뒤 다시 받나=false 막나=true
+test short_lock_drops_a_received_list_for_a_day ... ok
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+threat: db open failed: sqlite: unable to open database file: C:\Users\RUNNER~1\AppData\Local\Temp\sf-svc-threat-r5b-6972\threat.db
+threat: db open failed: sqlite: disk full
+재시작 뒤 []
+test signed_while_broken_blocked_again ... ok
+파일이 돌아온 뒤 [] broken=null
+test signed_while_unopenable ... ok
+test status_reports_what_is_really_in_place ... ok
+threat: cins 반영 298ms (읽기·저장 27, 이름·사본 0, 필터 270)
+log blocked: loaded 0 rows from db
+log blocked: loaded 1 rows from db
+threat: 목록 파일에 쓰지 못해 메모리로 이어 갑니다: disk full
+old.exe 1125899906842624 -> None
+new.exe 7 -> Some("StoryFirewall threat: 차단 목록 45.* #1 (나감)")
+test unnamed_old_rows_take_the_new_filters_name ... ok
+off={"id":1,"jsonrpc":"2.0","result":{"ok":true}}
+rel={"id":1,"jsonrpc":"2.0","result":{"blocked":false,"ok":true,"value":"c:\\users\\u\\downloads\\악성 x.exe"}}
+broken="차단 목록 저장 파일에 쓰지 못했습니다: disk full" apps=[] n=0
+threat: db open failed: sqlite: disk full
+threat: cins 반영 316ms (읽기·저장 20, 이름·사본 0, 필터 296)
+after restart off={"id":1,"jsonrpc":"2.0","result":{"ok":true}} broken="차단 목록 저장 파일을 열지 못했습니다: sqlite: disk full" n=0
+test threat_db_write_fails_cannot_turn_off ... ok
+test turning_off_is_an_error_when_wfp_is_unavailable ... ok
+test user_policy_name_looks_like_threat ... ok
+test turning_on_again_says_that_dns_changes_too ... ok
+threat: cins 반영 306ms (읽기·저장 25, 이름·사본 0, 필터 280)
+threat: urlhaus 반영 349ms (읽기·저장 24, 이름·사본 0, 필터 325)
+threat: cins 반영 386ms (읽기·저장 27, 이름·사본 0, 필터 358)
+test urlhaus_needs_a_key_and_never_shows_it ... ok
+test wfp_errors_do_not_leave_the_screen_lying_and_deleted_filters_come_back ... ok
+release={"id":1,"jsonrpc":"2.0","result":{"blocked":false,"ok":true,"value":"d:\\t\\a.exe"}} said=["\"d:\\\\t\\\\b.exe\"", "\"d:\\\\t\\\\c.exe\""] real=["d:\\t\\b.exe", "d:\\t\\c.exe"] err=null
+off=null left=0
+test wrong_release_never_heals ... ok
+test unsigned_programs_are_previewed_then_blocked_and_released_one_by_one ... ok
+
+test result: ok. 83 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 90.51s
+
+     Running tests\version_sync.rs (target\release\build\svc/a67b811b739ae703\out\version_sync-a67b811b739ae703.exe)
+
+running 1 test
+test all_version_fields_match ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests api
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests engine
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests graph
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests svc
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
