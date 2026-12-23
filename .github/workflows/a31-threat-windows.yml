@@ -128,6 +128,9 @@ jobs:
             Start-Sleep -Milliseconds 1500
           }
           Log ("a31: while loading slowest_ms=" + $slow + " busy=" + $busy)
+          # where the engine spent its time while the lists came in
+          $h = (Rpc "collector.health" @{}).result
+          foreach ($t in $h.timings) { Log ("timing max_ms=" + $t.max_ms + " avg_ms=" + $t.avg_ms + " count=" + $t.count + " " + $t.name) }
           foreach ($x in $s.feeds) { Log ("feed " + $x.id + " entries=" + $x.entries + " names=" + $x.names + " err=" + $x.last_err) }
           Log ("a31: feeds ok=" + $f.Count + " filters=" + $s.filters)
           Log ("a31: rule servers=" + (Get-ItemProperty $ours -ErrorAction SilentlyContinue).GenericDNSServers)

@@ -214,7 +214,9 @@ impl Rig {
         self.raw(method, p)
     }
     fn status(&self) -> serde_json::Value {
-        self.raw("threat.status", json!({}))["result"].clone()
+        let r = self.raw("threat.status", json!({}));
+        assert!(r["error"].is_null(), "threat.status: {}", r["error"]);
+        r["result"].clone()
     }
     fn due(&self) -> Vec<Job> {
         self.status(); // 엔진은 명령과 명령 사이에 시각을 맞춘다
