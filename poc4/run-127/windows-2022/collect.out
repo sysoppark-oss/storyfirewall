@@ -1,3 +1,0 @@
-collect: ingested=387 edges=274 dropped=0 lost=Some(0)
-collect: sink batches=5 events=258 process_starts=2
-collect: process_nodes=131
