@@ -764,9 +764,16 @@ mod tests {
     }
     /// 임의 포트의 TCP 쪽이 이미 쓰이는 중이면 다른 포트로 다시 연다
     fn serve(g: Arc<Gate>) -> Server {
-        (0..50)
-            .find_map(|_| Server::start(g.clone(), any()).ok())
-            .unwrap()
+        // Windows 러너에서 시험을 함께 돌리면 50번을 잇달아 못 여는 일이 있었다: 조금 쉬어 가며 더 해 보고 까닭을 보인다
+        let mut why = String::new();
+        for _ in 0..300 {
+            match Server::start(g.clone(), any()) {
+                Ok(s) => return s,
+                Err(e) => why = e.to_string(),
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        panic!("시험용 장치를 열지 못함: {why}")
     }
     fn any() -> SocketAddr {
         (Ipv4Addr::LOCALHOST, 0).into()
