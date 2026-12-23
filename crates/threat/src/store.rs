@@ -359,6 +359,17 @@ impl Book {
             None => ips,
         })
     }
+    /// 이 목록이 막는 주소의 지문. 같으면 필터를 다시 맞출 것이 없다. 잃은 목록이면 무엇으로 막는지 모르므로 None
+    pub fn ip_sum(&self, id: &str) -> Result<Option<String>> {
+        if self.lost_ids()?.iter().any(|x| x == id) {
+            return Ok(None);
+        }
+        Ok(Some(
+            self.sets
+                .get(id)
+                .map_or_else(|| digest(&IpSet::default()), digest),
+        ))
+    }
     /// DNS 거름 장치에 넘길 한 벌
     pub fn name_filter(&self) -> Result<NameFilter> {
         Ok(NameFilter {
@@ -726,7 +737,6 @@ impl Book {
         Ok(())
     }
 
-    /// 서명 없는 프로그램을 막는가. 처음 값은 꺼짐
     /// 도메인 차단. 이 PC 의 이름 풀이 설정을 바꾸는 일이라 주소 차단과 따로 켠다
     pub fn names_on(&self) -> Result<bool> {
         self.flag("names_on")
@@ -734,6 +744,7 @@ impl Book {
     pub fn set_names_on(&self, on: bool) -> Result<()> {
         self.change(Op::Names(on), || self.set_flag("names_on", on))
     }
+    /// 서명 없는 프로그램을 막는가. 처음 값은 꺼짐
     pub fn apps_on(&self) -> Result<bool> {
         self.flag("apps_on")
     }

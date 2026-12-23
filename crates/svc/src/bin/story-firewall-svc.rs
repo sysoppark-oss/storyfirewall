@@ -484,7 +484,8 @@ mod real {
                     break;
                 }
                 let Ok(jobs) = rrx.recv() else { break };
-                for j in jobs {
+                let last = jobs.len();
+                for (n, j) in jobs.into_iter().enumerate() {
                     // 아주 천천히 답하는 서버 하나가 다른 목록까지 멈추지 않게 따로 받고 정한 시간만 기다린다
                     let (gtx, grx) = mpsc::channel();
                     std::thread::spawn(move || {
@@ -507,6 +508,7 @@ mod real {
                         id: j.id,
                         got,
                         key_seq: j.key_seq,
+                        more: n + 1 < last,
                     };
                     if tx.send(done).is_err() {
                         return;

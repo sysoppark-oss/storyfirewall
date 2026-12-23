@@ -108,7 +108,10 @@ impl Shared {
         v
     }
     fn count(&self) -> usize {
-        self.w.lock().unwrap().filters.len()
+        // 막는 필터만. Windows 에서는 목록 받는 통로(허용)가 더 걸린다
+        let g = self.w.lock().unwrap();
+        let block = |s: &&BlockSpec| s.action == policy::spec::Action::Block;
+        g.filters.values().filter(block).count()
     }
 }
 
@@ -159,6 +162,7 @@ impl Rig {
         Self::start(dir, Shared::default(), Arc::new(AtomicI64::new(T0)))
     }
     fn start(dir: std::path::PathBuf, wfp: Shared, wall: Arc<AtomicI64>) -> Rig {
+        svc::threat::TEST_ANY_PATH.store(true, Ordering::Relaxed);
         let rt = Runtime::start(
             Box::new(P {
                 wall: wall.clone(),
@@ -226,6 +230,7 @@ impl Rig {
         self.rt
             .tx
             .send(Command::ThreatFetched {
+                more: false,
                 id,
                 got,
                 key_seq: None,
@@ -364,6 +369,7 @@ fn failed_updates_keep_blocking_and_retry_later() {
     for j in &jobs {
         r.rt.tx
             .send(Command::ThreatFetched {
+                more: false,
                 key_seq: None,
                 id: j.id,
                 got: Fetched::Failed("끊김".into()),
@@ -511,6 +517,7 @@ fn one_unreadable_saved_list_keeps_its_addresses_blocked() {
     assert!(r.wfp.blocks("45.1.1.1", Direction::Out));
     r.rt.tx
         .send(Command::ThreatFetched {
+            more: false,
             key_seq: None,
             id: "cins",
             got: Fetched::Failed("끊김".into()),
@@ -2713,6 +2720,7 @@ fn urlhaus_needs_a_key_and_never_shows_it() {
     // 틀린 키: 까닭을 알리고, 새 키를 넣으면 기다리지 않고 바로 다시 받는다
     r.rt.tx
         .send(Command::ThreatFetched {
+            more: false,
             key_seq: None,
             id: "urlhaus",
             got: Fetched::Failed("서버 응답 403".into()),
@@ -2788,6 +2796,7 @@ fn a_late_answer_for_the_old_key_is_dropped() {
     let answer = |seq| {
         r.rt.tx
             .send(Command::ThreatFetched {
+                more: false,
                 key_seq: seq,
                 id: "urlhaus",
                 got: Fetched::Failed("서버 응답 403".into()),
@@ -2939,5 +2948,67 @@ fn many_domains_do_not_push_out_addresses() {
     assert_eq!(first.len(), 300);
     assert!(first.iter().any(|i| i["value"] == "45.9.9.1"));
     assert_eq!(r.status()["total"], json!(threat::store::MAX_NAME_HITS + 1));
+    r.end();
+}
+
+/// a31 시험(실제 Windows): 목록마다 필터를 다시 맞추느라 엔진이 수십 초 답하지 못했다
+#[test]
+fn lists_that_come_together_are_applied_once() {
+    let r = Rig::new("together");
+    assert_eq!(
+        r.call("threat.set", json!({"on": true}))["result"]["ok"],
+        true
+    );
+    r.due();
+    let send = |id, got, more| {
+        r.rt.tx
+            .send(Command::ThreatFetched {
+                id,
+                got,
+                key_seq: None,
+                more,
+            })
+            .unwrap();
+    };
+    let ips = |a: u8| {
+        let t: String = (1..200).map(|i| format!("45.{a}.7.{i}\n")).collect();
+        Fetched::Body {
+            bytes: t.into_bytes(),
+            etag: None,
+        }
+    };
+    let filters = |r: &Rig| r.status()["filters"].as_i64().unwrap();
+    assert_eq!(filters(&r), 0);
+    r.wfp.keys_calls.store(0, Ordering::SeqCst);
+    send("cins", ips(1), true);
+    assert_eq!(filters(&r), 0, "이어서 올 것을 기다린다");
+    // 마지막 목록이 실패해도 앞에서 받은 것은 바로 건다
+    send("ipsum3", Fetched::Failed("끊김".into()), false);
+    let one = filters(&r);
+    assert!(one > 0);
+    let calls = r.wfp.keys_calls.load(Ordering::SeqCst);
+    assert!(calls <= 2, "한 번만 맞춘다: {calls}");
+
+    // 다음 목록이 늦으면 10초 뒤에는 건다
+    send("ipsum3", ips(2), true);
+    r.status();
+    let before = r.wfp.w.lock().unwrap().filters.clone();
+    r.wall.fetch_add(11, Ordering::SeqCst);
+    r.due();
+    assert_ne!(r.wfp.w.lock().unwrap().filters, before);
+
+    // 도메인만 바뀌면 필터를 읽지도 바꾸지도 않고 바로 막는다
+    r.wfp.keys_calls.store(0, Ordering::SeqCst);
+    let t: String = (0..1500).map(|i| format!("bad{i}.example\n")).collect();
+    send(
+        "cert_pl",
+        Fetched::Body {
+            bytes: t.into_bytes(),
+            etag: None,
+        },
+        false,
+    );
+    r.status();
+    assert_eq!(r.wfp.keys_calls.load(Ordering::SeqCst), 0);
     r.end();
 }

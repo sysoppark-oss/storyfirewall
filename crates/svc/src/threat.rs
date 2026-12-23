@@ -22,6 +22,8 @@ use crate::runtime::World;
 
 /// 필터 하나에 묶는 주소 조건 수. 같은 필드의 조건은 OR 이다
 pub const PER_FILTER: usize = 500;
+/// 잇달아 받는 목록의 새 주소를 모아 거는 시간(초)
+const GATHER_SECS: i64 = 10;
 /// 걸린 필터를 목록과 다시 견주는 간격(초) — 밖에서 지워진 것을 되살린다
 pub const VERIFY_EVERY_SECS: i64 = 300;
 /// 적용이 실패했을 때 다시 해 보는 간격(초)
@@ -184,9 +186,15 @@ pub fn app_specs(path: &str) -> [(String, BlockSpec); 2] {
     })
 }
 
+/// 시험 전용: 가짜 경로도 있는 파일로 본다(Windows 에서도 Linux 와 같은 시험을 돌리려고). 제품은 켜지 않는다
+#[doc(hidden)]
+pub static TEST_ANY_PATH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
 /// WFP 는 없는 파일의 앱 조건을 만들지 못한다
 fn present(path: &str) -> bool {
-    !cfg!(windows) || Path::new(path).exists()
+    !cfg!(windows)
+        || TEST_ANY_PATH.load(std::sync::atomic::Ordering::Relaxed)
+        || Path::new(path).exists()
 }
 
 /// 풀지 않았고 예외도 아닌, 서명 없는 프로그램
@@ -383,9 +391,12 @@ pub fn on_batch(world: &mut World, events: &[graph::Event]) {
 /// 실제로 걸린 것을 WFP 에서 읽는다: 주소 필터와 그 필터가 막는 주소, IPv4·IPv6 가 모두 걸린 프로그램.
 /// 못 읽으면 전에 안 것 그대로
 fn recount(world: &mut World) {
-    let Ok(names) = world.engine.threat_names() else {
-        return;
-    };
+    if let Ok(names) = world.engine.threat_names() {
+        recount_with(world, names);
+    }
+}
+
+fn recount_with(world: &mut World, names: Vec<String>) {
     let (ip, apps) = split_names(names);
     world.threat_live = ip.len();
     world.threat_apps = apps;
@@ -518,8 +529,13 @@ pub fn sync(world: &mut World) -> Result<(usize, usize), RpcError> {
     seed(world);
     #[cfg(windows)]
     world.threat.set_keep(crate::win::dns::servers());
+    world.threat_apply_at = None;
+    let t = std::time::Instant::now();
     let r = apply(world);
-    recount(world);
+    world.timings.record("차단 목록: 필터 맞추기", t.elapsed());
+    if r.is_err() {
+        recount(world);
+    }
     sync_names(world);
     if world.threat.apps_on().is_ok_and(|on| !on) {
         // 켜기 전 미리보기: 지워진 파일은 막을 것이 없다. 조회 때마다 디스크를 보지 않게 여기서 가려 둔다
@@ -597,7 +613,9 @@ fn blocks_name(world: &World, name: &str) -> bool {
 }
 
 fn apply(world: &mut World) -> Result<(usize, usize), String> {
-    recount(world);
+    // 필터를 모두 읽는 일은 무겁다(주소 수만 개) — 한 번 읽은 것을 끝까지 쓴다
+    let now_live = world.engine.threat_names().map_err(|e| e.to_string())?;
+    recount_with(world, now_live.clone());
     world.threat_hold = None;
     let set = if world.threat.is_on().map_err(|e| e.to_string())? {
         match world.threat.compile() {
@@ -625,12 +643,7 @@ fn apply(world: &mut World) -> Result<(usize, usize), String> {
         specs(&set, exe.as_deref())
     };
     // 걸 것과, 전에 걸었던 것 중 아직 걸려 있는 것의 내용을 알아 둔다(적용이 실패해도 실제로 막는 주소를 말할 수 있게)
-    let live: std::collections::HashSet<String> = world
-        .engine
-        .threat_names()
-        .map_err(|e| e.to_string())?
-        .into_iter()
-        .collect();
+    let live: std::collections::HashSet<String> = now_live.iter().cloned().collect();
     let mut leave: std::collections::HashSet<String> = if world.threat_hold.is_some() {
         live.iter()
             .filter(|n| !n.starts_with(THREAT_APP_NAME))
@@ -714,6 +727,12 @@ fn apply(world: &mut World) -> Result<(usize, usize), String> {
         }
         Err(e) => return Err(e.to_string()),
     };
+    if n == (0, 0) && app_err.is_none() {
+        // 바뀐 것이 없다: 다시 읽지 않는다
+        recount_with(world, now_live);
+    } else {
+        recount(world);
+    }
     world.threat_app_err = app_err;
     world.threat_app_over = over;
     Ok(n)
@@ -785,6 +804,7 @@ pub fn due(world: &mut World) -> Vec<Job> {
         }
         let _ = sync(world);
     }
+    apply_due(world);
     if !world.threat.is_on().unwrap_or(false) {
         return Vec::new();
     }
@@ -805,8 +825,21 @@ pub fn due(world: &mut World) -> Vec<Job> {
         .collect()
 }
 
-/// 받은 결과를 반영한다. 끈 뒤에 도착한 것은 버린다
-pub fn fetched(world: &mut World, id: &str, got: Fetched, key_seq: Option<u64>) {
+/// 모아 둔 새 주소를 걸 때가 됐으면 건다
+pub fn apply_due(world: &mut World) {
+    let now = world.engine_wall();
+    // 시계가 뒤로 갔으면 기다리지 않는다
+    if world
+        .threat_apply_at
+        .is_some_and(|t| now >= t || t > now + GATHER_SECS)
+    {
+        let _ = sync(world);
+    }
+}
+
+/// 받은 결과를 반영한다. 끈 뒤에 도착한 것은 버린다. `more` = 이어서 올 목록이 있다: 주소 필터는 한꺼번에 맞춘다
+/// (목록마다 다시 맞추면 엔진이 수십 초 화면에 답하지 못한다 — a31 시험)
+pub fn fetched(world: &mut World, id: &str, got: Fetched, key_seq: Option<u64>, more: bool) {
     // 받는 사이 키가 바뀌었으면 전 키의 결과다. 새 키 탓으로 적지 않고 버린다(곧 새 키로 받는다)
     if key_seq.is_some_and(|s| s != world.threat_keys.seq()) {
         return;
@@ -825,13 +858,30 @@ pub fn fetched(world: &mut World, id: &str, got: Fetched, key_seq: Option<u64>) 
         g => g,
     };
     // 저장하지 못하면 메모리 사본에 받아 바로 쓴다
-    match write(world, |b| b.accept(id, got.clone(), now)) {
+    let old = world.threat.ip_sum(id).ok().flatten();
+    let t = std::time::Instant::now();
+    let r = write(world, |b| b.accept(id, got.clone(), now));
+    world.timings.record("차단 목록: 읽기·저장", t.elapsed());
+    match r {
         Ok(true) => {
-            let _ = sync(world);
+            let same = old.is_some() && old == world.threat.ip_sum(id).ok().flatten();
+            if same && world.threat_hold.is_none() && world.threat_err.is_none() {
+                // 도메인만 바뀌었다: 주소 필터는 그대로다
+                let _ = names_done(world);
+            } else {
+                sync_names(world);
+                world.threat_apply_at.get_or_insert(now + GATHER_SECS);
+            }
         }
         Ok(false) => {}
         // 까닭은 목록 상태(last_err)에 남았다
         Err(e) => eprintln!("threat: {id}: {e}"),
+    }
+    // 마지막 목록이 실패했어도 앞에서 모아 둔 것은 바로 건다
+    if !more && world.threat_apply_at.is_some() {
+        let _ = sync(world);
+    } else {
+        apply_due(world);
     }
 }
 

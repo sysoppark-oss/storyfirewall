@@ -86,6 +86,14 @@ jobs:
             Clear-DnsClientCache
             try { return (([System.Net.Dns]::GetHostAddresses($n) | ForEach-Object { $_.ToString() }) -join ",") } catch { return "none" }
           }
+          # the record itself: getaddrinfo reports 0.0.0.0 as "no such host", so Ask cannot tell blocked from failed
+          function Listed($n) {
+            if (-not $n) { return "empty" }
+            Clear-DnsClientCache
+            try { $a = @(Resolve-DnsName -Name $n -Type A -DnsOnly -ErrorAction Stop | Where-Object { $_.Type -eq "A" } | ForEach-Object { $_.IPAddress }) -join "," } catch { return "error" }
+            if ($a -eq "0.0.0.0") { return "blocked" }
+            return "answer:" + $a
+          }
           function State { (Rpc "threat.status" @{}).result }
           function WaitOn($secs) {
             for ($i = 0; $i -lt $secs; $i += 3) {
@@ -107,26 +115,32 @@ jobs:
           $s = WaitOn 60
           Log ("a31: names state=" + $s.names.state + " error=" + $s.names.error)
           # wait for the lists
-          for ($i = 0; $i -lt 60; $i++) {
+          $slow = 0; $busy = 0
+          for ($i = 0; $i -lt 150; $i++) {
+            $w = [Diagnostics.Stopwatch]::StartNew()
             $s = State
+            $slow = [Math]::Max($slow, [int]$w.ElapsedMilliseconds)
+            if (-not $s) { $busy++ }
             $f = @($s.feeds | Where-Object { $_.enabled -and $_.last_ok })
             $c = $s.feeds | Where-Object { $_.id -eq "cert_pl" }
             $p = $s.feeds | Where-Object { $_.id -eq "cins" }
-            if ($c.names -gt 0 -and $p.entries -gt 0 -and $f.Count -ge 9) { break }
-            Start-Sleep -Seconds 4
+            if ($c.names -gt 0 -and $p.entries -gt 0 -and $f.Count -ge 9 -and $s.filters -gt 0) { break }
+            Start-Sleep -Milliseconds 1500
           }
+          Log ("a31: while loading slowest_ms=" + $slow + " busy=" + $busy)
           foreach ($x in $s.feeds) { Log ("feed " + $x.id + " entries=" + $x.entries + " names=" + $x.names + " err=" + $x.last_err) }
           Log ("a31: feeds ok=" + $f.Count + " filters=" + $s.filters)
           Log ("a31: rule servers=" + (Get-ItemProperty $ours -ErrorAction SilentlyContinue).GenericDNSServers)
 
           # two listed names that no other rule touches
           $all = (Invoke-WebRequest -UseBasicParsing "https://hole.cert.pl/domains/v2/domains.txt").Content -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[a-z0-9-]+\.[a-z]+$' }
-          $bad = $all | Get-Random -Count 12 | Where-Object { (Ask $_) -match '^(0\.0\.0\.0|::)' } | Select-Object -First 2
-          Log ("a31: blocked names=" + @($bad).Count)
+          $bad = $all | Get-Random -Count 12 | Where-Object { (Listed $_) -eq "blocked" }
+          Log ("a31: blocked names=" + @($bad).Count + "/12")
           $b1 = @($bad)[0]; $b2 = @($bad)[1]
+          Log ("a31: program sees blocked name as=" + (Ask $b1))
           Log ("a31: during good=" + (Ask "github.com") + " https=" + (Https))
           $leak = 0
-          1..30 | ForEach-Object { if ((Ask $b1) -notmatch '^(0\.0\.0\.0|::)') { $leak++ } }
+          1..30 | ForEach-Object { $x = Listed $b1; if ($x -ne "blocked") { $leak++; Log ("leak: " + $x) } }
           Log ("a31: leaks plain=" + $leak)
 
           # original DNS does not answer the gate for a while: listed names must not leak, other names must still work
@@ -135,17 +149,17 @@ jobs:
           $okn = 0; $leak = 0
           foreach ($n in "github.com", "www.python.org", "www.debian.org", "www.kernel.org", "www.mozilla.org", "crates.io") {
             if ((Ask $n) -ne "none") { $okn++ }
-            if ((Ask $b1) -notmatch '^(0\.0\.0\.0|::)') { $leak++ }
+            $x = Listed $b1; if ($x -ne "blocked") { $leak++; Log ("leak: " + $x) }
           }
           Log ("a31: slow dns good=" + $okn + "/6 leaks=" + $leak)
           Remove-NetFirewallRule -Name a31u, a31t
           Start-Sleep -Seconds 35
-          Log ("a31: recovered good=" + (Ask "github.com") + " listed=" + (Ask $b1))
+          Log ("a31: recovered good=" + (Ask "github.com") + " listed=" + (Listed $b1))
 
           # release one name only
           $r = Rpc "threat.release" @{ request_id = (Rid); kind = "domain"; value = $b1 }
           Start-Sleep -Seconds 1
-          Log ("a31: released still_blocked=" + ((Ask $b1) -match '^(0\.0\.0\.0|::)') + " other_blocked=" + ((Ask $b2) -match '^(0\.0\.0\.0|::)'))
+          Log ("a31: released still_blocked=" + ((Listed $b1) -eq "blocked") + " other_blocked=" + ((Listed $b2) -eq "blocked"))
 
           # one listed address: one attempt, must be refused here
           $ip = ((Invoke-WebRequest -UseBasicParsing "https://cinsscore.com/list/ci-badguys.txt").Content -split "`n" | Select-Object -First 1).Trim()
@@ -172,7 +186,7 @@ jobs:
           Start-Sleep -Seconds 10
           $s = WaitOn 90
           Start-Sleep -Seconds 2
-          Log ("a31: restarted state=" + $s.names.state + " listed=" + (Ask $b2) + " filters=" + $s.filters)
+          Log ("a31: restarted state=" + $s.names.state + " listed=" + (Listed $b2) + " filters=" + $s.filters)
 
           # quick off and on
           Rpc "threat.set" @{ request_id = (Rid); names = $false } | Out-Null
@@ -192,6 +206,8 @@ jobs:
           # uninstall while on
           Rpc "threat.set" @{ request_id = (Rid); names = $true } | Out-Null
           WaitOn 30 | Out-Null
+          Start-Sleep -Seconds 1
+          Get-ChildItem 'C:\ProgramData\StoryFirewall' -Recurse -Filter timings.json -ErrorAction SilentlyContinue | ForEach-Object { Copy-Item $_.FullName timings.json }
           Log "--- product service.log (tail) ---"
           Get-Content 'C:\ProgramData\StoryFirewall\service.log' -Tail 60 -ErrorAction SilentlyContinue | Tee-Object -FilePath run.out -Append
           & $prod uninstall 2>&1 | Tee-Object -FilePath run.out -Append
@@ -208,19 +224,20 @@ jobs:
           $expect = @(
             'a31: installed rule=False'
             'a31: names state=on error=\s'
+            'a31: while loading slowest_ms=\d+ busy=0'
             'a31: feeds ok=(9|1\d) filters=[1-9]\d*'
             'a31: rule servers=127\.77\.53\.1;.+'
-            'a31: blocked names=2'
+            'a31: blocked names=12/12'
             'a31: during good=\d+\..* https=[1-5]\d\d'
             'a31: leaks plain=0'
             'a31: slow dns good=[1-6]/6 leaks=0'
-            'a31: recovered good=\d+\..* listed=(0\.0\.0\.0|::)'
+            'a31: recovered good=\d+\..* listed=blocked'
             'a31: released still_blocked=False other_blocked=True'
             'a31: ip connected=False recorded=1'
             'a31: domain recorded=1'
             'a31: other rule=ok'
             'a31: killed good=True https=[1-5]\d\d'
-            'a31: restarted state=on listed=(0\.0\.0\.0|::)'
+            'a31: restarted state=on listed=blocked'
             'a31: quick state=on'
             'a31: off rule=False state=off good=True'
             'a31: removed rule=False filters=0 good=True https=[1-5]\d\d'
@@ -238,5 +255,6 @@ jobs:
           path: |
             run.out
             rpc.log
+            timings.json
             build.log
             test.log

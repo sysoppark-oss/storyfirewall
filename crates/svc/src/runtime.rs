@@ -151,6 +151,8 @@ pub enum Command {
         got: ::threat::store::Fetched,
         /// 키를 쓰는 목록이면 받기 시작할 때의 키 번호
         key_seq: Option<u64>,
+        /// 이어서 올 목록이 있다
+        more: bool,
     },
     Shutdown,
 }
@@ -269,6 +271,8 @@ pub struct World<'a> {
     pub threat_broken: Option<String>,
     /// 걸린 차단 목록 필터를 다시 견줄 때(엔진 벽시각)
     pub threat_check_at: i64,
+    /// 받은 새 주소를 모아 두었다가 걸 때(엔진 벽시각)
+    pub threat_apply_at: Option<i64>,
     /// 마지막 필터 적용이 실패했으면 까닭
     pub threat_err: Option<String>,
     pub threat_path: Option<std::path::PathBuf>,
@@ -471,6 +475,7 @@ impl Runtime {
                     threat,
                     threat_broken,
                     threat_check_at: 0,
+                    threat_apply_at: None,
                     threat_err: None,
                     threat_keys,
                     names: names_thread,
@@ -629,11 +634,17 @@ fn run_loop(world: &mut World, rx: Receiver<Command>, clock: &dyn Clock) {
                 let _ = reply.send(jobs);
                 flush_events(world);
             }
-            Command::ThreatFetched { id, got, key_seq } => {
-                crate::threat::fetched(world, id, got, key_seq);
+            Command::ThreatFetched {
+                id,
+                got,
+                key_seq,
+                more,
+            } => {
+                crate::threat::fetched(world, id, got, key_seq, more);
                 flush_events(world);
             }
             Command::Tick => {
+                crate::threat::apply_due(world);
                 // 35차 Q2: 변경 장부가 이은 예약 작업·서비스 이름(30일)을 그래프 DB 에 보관 — 서비스·PC 재시작 뒤에도 잇게
                 if let Some(rows) = graph::ledger::take_dirty_names() {
                     if let Ok(js) = serde_json::to_string(&rows) {
