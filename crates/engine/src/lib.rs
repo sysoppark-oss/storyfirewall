@@ -107,6 +107,11 @@ pub struct Engine<'a> {
     removing: HashSet<u64>,
     /// 차단 목록 필터가 사라진 것을 이미 알렸는가(되살릴 때까지 같은 사건을 쌓지 않게)
     threat_missing_told: bool,
+    /// 차단 목록 필터를 한 번에 몇 개까지 새로 걸 것인가. 실제 WFP 는 필터 하나에 십여 ms 가 걸려, 수백 개를 한 번에
+    /// 걸면 그동안 엔진이 화면에 답하지 못한다(a31). 넘으면 새 것만 이만큼 걸고 `threat_more` 를 세운다
+    pub threat_step: usize,
+    /// 아직 걸 것이 남았다: `sync_threat` 를 다시 불러야 한다
+    pub threat_more: bool,
     /// 다시 걸지 못한다고 이미 알린 정책
     unrestorable_told: HashSet<i64>,
     /// 기록에 실패해 되돌려 걸어 둔 필터(정책 → 번호). 막고는 있지만 기록에 없다. 다음에 그 정책을 바꾸거나 되살릴 때 함께 지운다
@@ -148,6 +153,8 @@ impl<'a> Engine<'a> {
             open_conds: Vec::new(),
             removing: HashSet::new(),
             threat_missing_told: false,
+            threat_step: usize::MAX,
+            threat_more: false,
             unrestorable_told: HashSet::new(),
             strays: HashMap::new(),
             reregs: HashMap::new(),
@@ -1928,10 +1935,25 @@ impl<'a> Engine<'a> {
                 .map(|x| x.0)
                 .filter(|id| !known.contains(id) && !left.contains(id)),
         );
-        let add: Vec<&(String, BlockSpec)> = want
+        let mut add: Vec<&(String, BlockSpec)> = want
             .iter()
             .filter(|(d, _)| have.insert(d.clone()))
             .collect();
+        self.threat_more = false;
+        if add.len() > self.threat_step.max(1) {
+            // 나눠 건다: 새 것부터 걸고, 옛 것은 새 것이 모두 걸린 마지막 차례에 지운다 — 바꾸는 동안 막는 것이 비지 않는다
+            add.truncate(self.threat_step.max(1));
+            let by_id: HashMap<u64, &(u64, Option<String>, String)> =
+                rows.iter().map(|r| (r.0, r)).collect();
+            // 아직 지우지 않은 것도 우리 것으로 적어 둔다
+            keep.extend(
+                remove
+                    .iter()
+                    .filter_map(|id| by_id.get(id).map(|r| (*r).clone())),
+            );
+            remove.clear();
+            self.threat_more = true;
+        }
         if vanished > 0 && !self.threat_missing_told {
             self.threat_missing_told = true;
             // 사건을 못 적어도 되살리기는 한다

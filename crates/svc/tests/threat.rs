@@ -119,6 +119,7 @@ struct P {
     wall: Arc<AtomicI64>,
     wfp: Shared,
     dir: std::path::PathBuf,
+    step: usize,
 }
 impl Parts for P {
     fn build(
@@ -145,6 +146,9 @@ impl Parts for P {
     fn threat_db(&self) -> Option<std::path::PathBuf> {
         Some(self.dir.join("threat.db"))
     }
+    fn threat_step(&self) -> usize {
+        self.step
+    }
 }
 
 struct Rig {
@@ -162,12 +166,17 @@ impl Rig {
         Self::start(dir, Shared::default(), Arc::new(AtomicI64::new(T0)))
     }
     fn start(dir: std::path::PathBuf, wfp: Shared, wall: Arc<AtomicI64>) -> Rig {
+        Self::start_step(dir, wfp, wall, usize::MAX)
+    }
+    /// `step` = 주소 필터를 한 차례에 몇 개까지 새로 거는가(제품처럼 나눠 걸게)
+    fn start_step(dir: std::path::PathBuf, wfp: Shared, wall: Arc<AtomicI64>, step: usize) -> Rig {
         svc::threat::TEST_ANY_PATH.store(true, Ordering::Relaxed);
         let rt = Runtime::start(
             Box::new(P {
                 wall: wall.clone(),
                 wfp: wfp.clone(),
                 dir: dir.clone(),
+                step,
             }),
             "t",
         );
@@ -1886,6 +1895,7 @@ fn reopen_of_exclusively_locked_file() {
             wall: wall.clone(),
             wfp: wfp.clone(),
             dir: dir.clone(),
+            step: usize::MAX,
         }),
         "t",
     );
@@ -3013,4 +3023,58 @@ fn lists_that_come_together_are_applied_once() {
     r.status();
     assert_eq!(r.wfp.keys_calls.load(Ordering::SeqCst), 0);
     r.end();
+}
+
+/// 필터를 나눠 걸어도(실제 WFP 는 수백 개를 한 번에 걸면 몇 초가 걸린다): 끝내 모두 걸리고, 바꾸는 동안 옛 주소나 새 주소
+/// 가운데 하나는 늘 막혀 있고, 그사이에도 화면 조회에 답한다
+#[test]
+fn filters_go_in_a_few_at_a_time_without_a_gap() {
+    let dir = std::env::temp_dir().join(format!("sf-svc-threat-step-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let r = Rig::start_step(dir, Shared::default(), Arc::new(AtomicI64::new(T0)), 2);
+    r.call("threat.set", json!({"on": true}));
+    // 첫 바이트가 다른 주소 12개 = 필터 24개(나감·들어옴)
+    let list = |last: u8| -> String { (45..57).map(|a| format!("{a}.1.1.{last}\n")).collect() };
+    let all = |r: &Rig, last: u8| {
+        (45..57).all(|a| r.wfp.blocks(&format!("{a}.1.1.{last}"), Direction::Out))
+    };
+    let any = |r: &Rig, last: u8| {
+        (45..57).any(|a| r.wfp.blocks(&format!("{a}.1.1.{last}"), Direction::Out))
+    };
+    r.got("cins", &list(1));
+    let end = std::time::Instant::now() + Duration::from_secs(20);
+    while r.wfp.count() < 24 {
+        assert!(
+            std::time::Instant::now() < end,
+            "끝내 다 걸리지 않음: {}",
+            r.wfp.count()
+        );
+        // 거는 중에도 답한다
+        r.status();
+    }
+    assert!(all(&r, 1));
+    assert_eq!(r.status()["filters"], 24);
+    // 목록이 통째로 바뀐다: 어느 순간에도 구역마다 옛 주소나 새 주소는 막혀 있다
+    r.got("cins", &list(2));
+    while any(&r, 1) || !all(&r, 2) {
+        assert!(std::time::Instant::now() < end, "끝내 바뀌지 않음");
+        for a in 45..57 {
+            let g = r.wfp.w.lock().unwrap();
+            let hit = |last: u8| {
+                let ip: std::net::Ipv4Addr = format!("{a}.1.1.{last}").parse().unwrap();
+                g.filters.values().any(|s| {
+                    s.threat
+                        && s.direction == Direction::Out
+                        && s.remote_v4.iter().any(|x| x.lo <= ip && ip <= x.hi)
+                })
+            };
+            assert!(hit(1) || hit(2), "{a}.*: 바꾸는 사이 비었다");
+        }
+        r.status();
+    }
+    assert_eq!(r.wfp.count(), 24, "옛 필터는 모두 지워졌다");
+    // 끄면 한 번에 모두 지운다
+    r.call("threat.set", json!({"on": false}));
+    assert_eq!(r.wfp.count(), 0);
 }

@@ -22,6 +22,10 @@ use crate::runtime::World;
 
 /// 필터 하나에 묶는 주소 조건 수. 같은 필드의 조건은 OR 이다
 pub const PER_FILTER: usize = 500;
+/// 주소 필터를 한 차례에 몇 개까지 새로 걸 것인가: 처음 값과, 걸린 시간에 맞춰 바꾸는 범위
+pub const STEP_FIRST: usize = 32;
+const STEP_MIN: usize = 8;
+const STEP_MAX: usize = 256;
 /// 잇달아 받는 목록의 새 주소를 모아 거는 시간(초)
 const GATHER_SECS: i64 = 10;
 /// 걸린 필터를 목록과 다시 견주는 간격(초) — 밖에서 지워진 것을 되살린다
@@ -533,6 +537,23 @@ pub fn sync(world: &mut World) -> Result<(usize, usize), RpcError> {
     let t = std::time::Instant::now();
     let r = apply(world);
     world.timings.record("차단 목록: 필터 맞추기", t.elapsed());
+    if r.is_err() {
+        // 못 맞췄으면 이어 걸지 않는다: 정한 때에 다시 한다
+        world.engine.threat_more = false;
+    }
+    if world.engine.threat_more {
+        // 남은 것은 다음 차례에 이어 건다. 한 차례가 화면 조회를 오래 막지 않게 몫을 맞춘다
+        world.threat_apply_at = Some(now);
+        let ms = t.elapsed().as_millis();
+        let step = world.engine.threat_step;
+        world.engine.threat_step = if ms > 1200 {
+            (step / 2).max(STEP_MIN)
+        } else if ms < 400 {
+            (step * 2).min(STEP_MAX)
+        } else {
+            step
+        };
+    }
     if r.is_err() {
         recount(world);
     }

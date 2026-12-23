@@ -1470,6 +1470,22 @@ fn threat_filters_swap_heal_and_survive_reconcile() {
         assert!(e.sync_threat(&[all]).is_err());
     }
     assert_eq!(wfp.log.last(), Some(&(0, 2)));
+    // 나눠 걸기: 새 것부터 정한 수만큼 걸고, 옛 것은 새 것이 모두 걸린 마지막 차례에 지운다
+    {
+        let mut e = Engine::new(open(), &mut wfp, &NoGraph, &clock, &R, &[]).unwrap();
+        e.threat_step = 2;
+        let want = [spec(1), spec(11), spec(12), spec(13), spec(14), spec(15)];
+        assert_eq!(e.sync_threat(&want).unwrap(), (2, 0));
+        assert!(e.threat_more);
+        assert_eq!(e.store.threat_rows().unwrap().len(), 5, "옛 것도 적혀 있다");
+        assert_eq!(e.sync_threat(&want).unwrap(), (2, 0));
+        assert!(e.threat_more);
+        assert_eq!(e.sync_threat(&want).unwrap(), (1, 2));
+        assert!(!e.threat_more);
+        assert_eq!(e.sync_threat(&want).unwrap(), (0, 0));
+        e.threat_step = usize::MAX;
+        assert_eq!(e.sync_threat(&[spec(1), spec(3), spec(4)]).unwrap(), (2, 5));
+    }
     // 재부팅처럼 번호가 바뀌고 하나는 밖에서 지워짐
     wfp.renumber_all();
     let gone = *wfp

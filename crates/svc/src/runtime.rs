@@ -334,6 +334,10 @@ pub trait Parts: Send + 'static {
     fn threat_db(&self) -> Option<std::path::PathBuf> {
         None
     }
+    /// 차단 목록 필터를 한 번에 몇 개까지 새로 걸 것인가(처음 값). 시험은 한 번에 모두
+    fn threat_step(&self) -> usize {
+        usize::MAX
+    }
 }
 
 impl Runtime {
@@ -366,6 +370,7 @@ impl Runtime {
             .name("engine".into())
             .spawn(move || {
                 let threat_db = parts.threat_db();
+                let threat_step = parts.threat_step();
                 let (mut backend, graph_q, clock, resolver, conn, graph, protected) = parts.build();
                 let protected_refs: Vec<&str> = protected.iter().map(|s| s.as_str()).collect();
                 let mut engine = Engine::new(
@@ -377,6 +382,7 @@ impl Runtime {
                     &protected_refs,
                 )
                 .expect("engine");
+                engine.threat_step = threat_step;
                 // graph·judge 는 FILETIME(100ns, 1601 기준), engine·api 는 unix 초. 경계는 여기 한 곳에서만 바꾼다.
                 let baseline =
                     Baseline::open(&graph, unix_to_filetime(clock.wall())).expect("baseline");
@@ -594,7 +600,9 @@ fn run_loop(world: &mut World, rx: Receiver<Command>, clock: &dyn Clock) {
         let mut wait = world.engine.next_wakeup().unwrap_or(60).max(1) as u64;
         // 모아 둔 새 주소를 걸 때에 맞춰 깬다(한가하면 60초까지 늦어진다)
         if let Some(t) = world.threat_apply_at {
-            wait = wait.min((t - world.engine_wall()).clamp(1, 60) as u64);
+            // 나눠 거는 중이면 기다리지 않는다: 와 있는 명령(화면 조회)을 먼저 하고, 없으면 바로 다음 몫을 건다
+            let least = i64::from(!world.engine.threat_more);
+            wait = wait.min((t - world.engine_wall()).clamp(least, 60) as u64);
         }
         let cmd = match pending.take() {
             Some(c) => c,

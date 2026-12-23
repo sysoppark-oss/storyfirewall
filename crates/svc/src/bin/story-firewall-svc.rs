@@ -130,6 +130,9 @@ mod real {
         fn threat_db(&self) -> Option<PathBuf> {
             Some(self.dir.join("threat.db"))
         }
+        fn threat_step(&self) -> usize {
+            svc::threat::STEP_FIRST
+        }
         #[allow(clippy::type_complexity)]
         fn build(
             self: Box<Self>,
