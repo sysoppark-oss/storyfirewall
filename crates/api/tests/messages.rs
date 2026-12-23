@@ -81,7 +81,10 @@ fn method_table_roles_and_idempotency_keys() {
             "retention.set",
             "settings.set",
             "change.get",
-            "change.commit"
+            "change.commit",
+            "threat.set",
+            "threat.key",
+            "threat.release"
         ]
     );
     for (_, m) in Method::ALL {

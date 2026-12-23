@@ -20,6 +20,8 @@ pub mod defender;
 pub mod demo;
 pub mod dev;
 pub mod dispatch;
+/// 도메인 차단: PC 안 DNS 거름 장치
+pub mod dns_gate;
 pub mod emergency;
 pub mod events;
 /// 첫 실행 관찰실 (기획서 17판 23-2 ①)
@@ -33,6 +35,9 @@ pub mod reads;
 pub mod remote_watch;
 pub mod resolver;
 pub mod runtime;
+/// 차단 목록(피드) 자동 차단
+pub mod threat;
+pub mod threat_key;
 /// 사건 추적: 처리 상태(새 사건 → 조사됨 → 조치함 → 닫힘)·처리 기록·재발
 pub mod triage;
 /// Windows 전용: 네임드 파이프 Transport, 토큰·서명 Authn, 시각대. Linux 는 `--features host-check` 로 check 만

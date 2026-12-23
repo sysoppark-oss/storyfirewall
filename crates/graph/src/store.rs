@@ -46,6 +46,15 @@ pub struct Store {
 }
 
 impl Store {
+    /// 차단 기록에 쓰인 가장 큰 필터 번호(없으면 0)
+    pub fn blocked_filter_max(&self) -> Result<u64> {
+        let m: i64 = self.conn.query_row(
+            "SELECT max(coalesce((SELECT max(filter_id) FROM blocked_log), 0), coalesce((SELECT max(filter_id) FROM blocked_filters), 0))",
+            [],
+            |r| r.get(0),
+        )?;
+        Ok(m.max(0) as u64)
+    }
     /// 파일 DB 를 연다. 없으면 만들고 스키마를 적용한다.
     pub fn open<P: AsRef<Path>>(path: P) -> Result<Self> {
         // 수집 세션(기록자)과 서비스 엔진(판정·기준선 기록)이 같은 파일을 연다: WAL + 대기 5초.
@@ -580,6 +589,18 @@ impl Store {
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
             params![filter_id as i64, f.name, f.description, f.provider_name, f.provider_key, f.ours, seen_ts],
         )?;
+        Ok(())
+    }
+    /// 필터 번호를 다른 필터가 새로 쓰게 됐다(재부팅): 옛 줄과 옛 이름을 비켜 놓은 번호로 옮긴다
+    pub fn blocked_filter_move(&self, old: u64, new: u64) -> Result<()> {
+        let tx = self.conn.unchecked_transaction()?;
+        for t in ["blocked_log", "blocked_filters"] {
+            tx.execute(
+                &format!("UPDATE {t} SET filter_id = ?2 WHERE filter_id = ?1"),
+                params![old as i64, new as i64],
+            )?;
+        }
+        tx.commit()?;
         Ok(())
     }
     /// 보관 정리: min_ts 보다 오래된 것, 그리고 max_rows 를 넘는 오래된 것. 남은 줄이 가리키지 않는 필터 정보도 지운다. 지운 줄 수

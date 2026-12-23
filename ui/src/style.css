@@ -791,3 +791,15 @@ button.filter-chip.on, button.filter-chip[aria-pressed="true"] { border-color: v
 .report-made-table tr.entry td:nth-child(1), .report-made-table th { white-space: nowrap; }
 .report-made-table tr.entry td { border-bottom: 0; padding-bottom: 0; }
 .report-made-table tr.path td { color: var(--muted); padding-top: 2px; }
+
+/* 막힌 것 풀기 */
+.threat .c-act { text-align: right; white-space: nowrap; }
+.threat td.c-addr { min-width: 9em; white-space: normal; overflow-wrap: anywhere; }
+.threat .c-every, .threat th { white-space: nowrap; }
+.threat .c-act .btn + .btn { margin-top: 4px; }
+dialog.ack input[type="password"] { width: 100%; box-sizing: border-box; margin-bottom: 6px; }
+.threat .toolbar { display: flex; align-items: center; gap: 12px; }
+.threat .warn-text { color: var(--warn); }
+.threat tr.t-gone td { color: var(--muted); }
+.rule-what.k-threat { color: var(--bad); }
+.threat table + h3 { margin-top: 20px; }

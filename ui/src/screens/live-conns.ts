@@ -8,6 +8,7 @@ import { state } from "../state";
 import { distPanel, openAsConnLike, type DistFilter } from "./dist-panel";
 import { matchesFilter } from "./conn-group";
 import { blockedLog, scopeArg } from "./blocked-log";
+import { threatScreen } from "./threat";
 import { fileName } from "../sanitize";
 import { failBox, loadingBox } from "../list-state";
 import { connections, whereCell, type Where } from "./connections";
@@ -81,17 +82,20 @@ export function connectionsScreen(args: Record<string, unknown> = {}): HTMLEleme
   const histBtn = button("연결 이력", () => show("history"), "u-tab");
   // 사용자 요청(2026-11-09): 차단 목록·차단 이유 추적
   const blkBtn = button("차단 기록", () => show("blocked"), "u-tab");
-  for (const b of [liveBtn, histBtn, blkBtn]) b.setAttribute("role", "tab");
-  tabs.append(liveBtn, histBtn, blkBtn);
+  // 차단 목록이 막은 것을 모아 하나씩 푼다(사용자 요청 2026-12-22)
+  const thrBtn = button("막힌 것 풀기", () => show("threat"), "u-tab");
+  for (const b of [liveBtn, histBtn, blkBtn, thrBtn]) b.setAttribute("role", "tab");
+  tabs.append(liveBtn, histBtn, blkBtn, thrBtn);
   root.append(tabs, panel);
   let live: { root: HTMLElement; stop: () => void } | null = null;
   let lastOpenN: number | null = null;
   // 주소 매개변수의 거르기(오늘만·정책)는 들어올 때 한 번만 쓴다 — 탭을 다시 누르면 전체
   let firstBlocked = true;
-  const show = (which: "live" | "history" | "blocked") => {
+  const show = (which: "live" | "history" | "blocked" | "threat") => {
     liveBtn.setAttribute("aria-selected", String(which === "live"));
     histBtn.setAttribute("aria-selected", String(which === "history"));
     blkBtn.setAttribute("aria-selected", String(which === "blocked"));
+    thrBtn.setAttribute("aria-selected", String(which === "threat"));
     live?.stop();
     live = null;
     // 이력 탭(connections)은 자기 root 에서 screen-leave 를 듣고 구독을 끊는다
@@ -99,6 +103,9 @@ export function connectionsScreen(args: Record<string, unknown> = {}): HTMLEleme
     clear(panel);
     if (which === "live") {
       live = liveConns((n) => { lastOpenN = n; }, pickArg(args["pick"]));
+      panel.append(live.root);
+    } else if (which === "threat") {
+      live = threatScreen(typeof args["ip"] === "string" ? args["ip"] : undefined);
       panel.append(live.root);
     } else if (which === "blocked") {
       live = blockedLog(firstBlocked ? scopeArg(args) : {});
@@ -114,7 +121,7 @@ export function connectionsScreen(args: Record<string, unknown> = {}): HTMLEleme
   };
   // 화면을 떠나면 갱신을 멈춘다
   root.addEventListener("screen-leave", () => { live?.stop(); for (const ch of [...panel.children]) ch.dispatchEvent(new Event("screen-leave")); });
-  show(args["tab"] === "history" ? "history" : args["tab"] === "blocked" ? "blocked" : "live");
+  show(args["tab"] === "history" ? "history" : args["tab"] === "blocked" ? "blocked" : args["tab"] === "threat" ? "threat" : "live");
   return root;
 }
 

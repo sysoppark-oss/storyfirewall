@@ -33,6 +33,10 @@ pub const ACL_SUBLAYER_WEIGHT: u16 = 0x7fff;
 pub const EMERGENCY_SUBLAYER_KEY: GUID = GUID::from_u128(0x5f1a2b3c_4d5e_4f60_8172_839405a6b7cb);
 pub const EMERGENCY_SUBLAYER_WEIGHT: u16 = 0x8001;
 
+/// 차단 목록(피드) 전용 Sublayer. 여기 있는 허용(우리 서비스가 목록을 받는 통로)은 다른 Sublayer 의 차단을 뚫지 못한다.
+pub const THREAT_SUBLAYER_KEY: GUID = GUID::from_u128(0x5f1a2b3c_4d5e_4f60_8172_839405a6b7cc);
+pub const THREAT_SUBLAYER_WEIGHT: u16 = 0x7ffe;
+
 /// ACL 표에서 온 명세인가 — ACL 번호 weight(ACL_WEIGHT_TOP 이하)를 가진 것. 긴급 차단 명세는 아니다
 /// (전체 차단 weight 1 이 ACL 구간에 들어가 ACL Sublayer 로 갈 뻔했다).
 pub fn is_acl(spec: &BlockSpec) -> bool {
@@ -44,7 +48,9 @@ pub fn is_acl(spec: &BlockSpec) -> bool {
 
 /// 명세가 들어갈 Sublayer
 pub fn sublayer_of(spec: &BlockSpec) -> GUID {
-    if spec.emergency {
+    if spec.threat {
+        THREAT_SUBLAYER_KEY
+    } else if spec.emergency {
         EMERGENCY_SUBLAYER_KEY
     } else if is_acl(spec) {
         ACL_SUBLAYER_KEY
@@ -293,6 +299,11 @@ impl Engine {
                 "StoryFirewall emergency block sublayer",
                 EMERGENCY_SUBLAYER_WEIGHT,
             ),
+            (
+                THREAT_SUBLAYER_KEY,
+                "StoryFirewall threat list sublayer",
+                THREAT_SUBLAYER_WEIGHT,
+            ),
         ] {
             let sname = wide(name);
             let mut s: FWPM_SUBLAYER0 = unsafe { std::mem::zeroed() };
@@ -490,9 +501,12 @@ impl Engine {
             c.conditionValue.Anonymous.uint8 = *proto;
             conds.push(c);
         }
+        // 차단 목록 필터는 이름의 머리부터 다르다 — 사용자가 정책 이름을 어떻게 지어도 섞이지 않는다
         let name = wide(&format!(
             "StoryFirewall {}: {}",
-            if spec.action == Action::Permit {
+            if spec.threat {
+                "threat"
+            } else if spec.action == Action::Permit {
                 "permit"
             } else {
                 "block"
@@ -667,6 +681,40 @@ impl Engine {
             .collect())
     }
 
+    /// 우리 필터의 (id, 이름표) — `BlockSpec::label` 과 같은 꼴
+    pub fn list_labels(&self) -> Result<Vec<(u64, String)>> {
+        let is = |a: &GUID, b: &GUID| guid_text(a) == guid_text(b);
+        Ok(self
+            .list_full()?
+            .into_iter()
+            .map(|(id, name, layer, _)| {
+                let out = is(&layer, &FWPM_LAYER_ALE_AUTH_CONNECT_V4)
+                    || is(&layer, &FWPM_LAYER_ALE_AUTH_CONNECT_V6)
+                    || is(&layer, &FWPM_LAYER_OUTBOUND_TRANSPORT_V4);
+                let v6 = is(&layer, &FWPM_LAYER_ALE_AUTH_CONNECT_V6)
+                    || is(&layer, &FWPM_LAYER_ALE_AUTH_RECV_ACCEPT_V6);
+                // "StoryFirewall block: 이름" → 이름
+                let n = name.split_once(": ").map_or(name.as_str(), |x| x.1);
+                (id, crate::spec::label_of(n, out, !v6))
+            })
+            .collect())
+    }
+
+    /// 차단 목록 구역에 걸린 필터의 (id, 명세 이름)
+    pub fn list_threat(&self) -> Result<Vec<(u64, String)>> {
+        let mut out = Vec::new();
+        for layer in LAYERS {
+            self.each_in_layer(layer, |f| {
+                if guid_text(&f.subLayerKey) == guid_text(&THREAT_SUBLAYER_KEY) {
+                    let n = filter_name(f);
+                    let n = n.strip_prefix(crate::spec::THREAT_PREFIX).unwrap_or(&n);
+                    out.push((f.filterId, n.to_string()));
+                }
+            })?;
+        }
+        Ok(out)
+    }
+
     fn list_full(&self) -> Result<Vec<(u64, String, GUID, GUID)>> {
         let mut out = Vec::new();
         for layer in LAYERS {
@@ -676,6 +724,13 @@ impl Engine {
     }
 
     fn list_layer(&self, layer: GUID, out: &mut Vec<(u64, String, GUID, GUID)>) -> Result<()> {
+        self.each_in_layer(layer, |f| {
+            out.push((f.filterId, filter_name(f), f.layerKey, f.filterKey));
+        })
+    }
+
+    /// 한 계층의 우리 필터를 차례로. 도중 오류는 "끝"이 아니라 오류로 알린다(빠진 것으로 잘못 보고 다시 넣지 않게)
+    fn each_in_layer(&self, layer: GUID, mut each: impl FnMut(&FWPM_FILTER0)) -> Result<()> {
         let mut tmpl: FWPM_FILTER_ENUM_TEMPLATE0 = unsafe { std::mem::zeroed() };
         let mut pk = PROVIDER_KEY;
         tmpl.providerKey = &mut pk;
@@ -687,30 +742,20 @@ impl Engine {
             unsafe { FwpmFilterCreateEnumHandle0(self.h, &tmpl, &mut eh) },
             "FwpmFilterCreateEnumHandle0",
         )?;
+        let mut res = Ok(());
         loop {
             let mut entries: *mut *mut FWPM_FILTER0 = std::ptr::null_mut();
             let mut n: u32 = 0;
             let rc = unsafe { FwpmFilterEnum0(self.h, eh, 100, &mut entries, &mut n) };
-            if rc != 0 || n == 0 {
+            if rc != 0 {
+                res = check(rc, "FwpmFilterEnum0");
+                break;
+            }
+            if n == 0 {
                 break;
             }
             for i in 0..n as usize {
-                let f = unsafe { &**entries.add(i) };
-                let name = if f.displayData.name.is_null() {
-                    String::new()
-                } else {
-                    let mut len = 0;
-                    unsafe {
-                        while *f.displayData.name.add(len) != 0 {
-                            len += 1;
-                        }
-                        String::from_utf16_lossy(std::slice::from_raw_parts(
-                            f.displayData.name,
-                            len,
-                        ))
-                    }
-                };
-                out.push((f.filterId, name, f.layerKey, f.filterKey));
+                each(unsafe { &**entries.add(i) });
             }
             unsafe { FwpmFreeMemory0(&mut entries as *mut _ as *mut *mut core::ffi::c_void) };
             if n < 100 {
@@ -718,7 +763,7 @@ impl Engine {
             }
         }
         unsafe { FwpmFilterDestroyEnumHandle0(self.h, eh) };
-        Ok(())
+        res
     }
 
     /// 필터·Sublayer·Provider 삭제 구독 (자가 치유). 필터 구독은 계층마다 하나.
@@ -834,6 +879,14 @@ impl Engine {
 
     /// 필터 번호 → 이름·공급자(차단 기록). 지워진 필터면 None
     pub fn filter_info(&self, filter_id: u64) -> Option<FilterInfo> {
+        self.find_filter(filter_id).ok().flatten()
+    }
+    /// 세션이 아직 살아 있는가(BFE 가 다시 시작하면 전에 연 세션은 쓸 수 없다)
+    pub fn alive(&self) -> bool {
+        self.find_filter(0).is_ok()
+    }
+    /// 없는 필터는 `Ok(None)`, 물어볼 수 없으면 오류
+    pub fn find_filter(&self, filter_id: u64) -> Result<Option<FilterInfo>> {
         unsafe fn wstr(p: *const u16) -> String {
             if p.is_null() {
                 return String::new();
@@ -846,8 +899,12 @@ impl Engine {
         }
         let mut f: *mut FWPM_FILTER0 = std::ptr::null_mut();
         let rc = unsafe { FwpmFilterGetById0(self.h, filter_id, &mut f) };
-        if rc != 0 || f.is_null() {
-            return None;
+        if rc == FWP_E_FILTER_NOT_FOUND as u32 {
+            return Ok(None);
+        }
+        check(rc, "FwpmFilterGetById0")?;
+        if f.is_null() {
+            return Ok(None);
         }
         let mut info = FilterInfo::default();
         unsafe {
@@ -882,7 +939,7 @@ impl Engine {
             }
             FwpmFreeMemory0(&mut f as *mut _ as *mut *mut core::ffi::c_void);
         }
-        Some(info)
+        Ok(Some(info))
     }
 
     /// since(FILETIME) 이후의 CLASSIFY_DROP 이벤트, 최대 200건 (5차 검증 Q5)
@@ -966,7 +1023,12 @@ impl Engine {
         if !ids.is_empty() {
             self.delete(&ids)?;
         }
-        for key in [SUBLAYER_KEY, ACL_SUBLAYER_KEY, EMERGENCY_SUBLAYER_KEY] {
+        for key in [
+            SUBLAYER_KEY,
+            ACL_SUBLAYER_KEY,
+            EMERGENCY_SUBLAYER_KEY,
+            THREAT_SUBLAYER_KEY,
+        ] {
             let rc = unsafe { FwpmSubLayerDeleteByKey0(self.h, &key) };
             if rc != 0 && rc != FWP_E_SUBLAYER_NOT_FOUND as u32 {
                 return Err(PolicyError::Wfp(rc, "FwpmSubLayerDeleteByKey0"));
@@ -1010,4 +1072,17 @@ pub fn guid_text(g: &GUID) -> String {
         "{:08x}-{:04x}-{:04x}-{:02x}{:02x}-{:02x}{:02x}{:02x}{:02x}{:02x}{:02x}",
         g.data1, g.data2, g.data3, d[0], d[1], d[2], d[3], d[4], d[5], d[6], d[7]
     )
+}
+
+fn filter_name(f: &FWPM_FILTER0) -> String {
+    if f.displayData.name.is_null() {
+        return String::new();
+    }
+    let mut len = 0;
+    unsafe {
+        while *f.displayData.name.add(len) != 0 {
+            len += 1;
+        }
+        String::from_utf16_lossy(std::slice::from_raw_parts(f.displayData.name, len))
+    }
 }

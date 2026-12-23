@@ -98,7 +98,8 @@ impl ChangeBook {
         self.expire(now);
         self.items.iter_mut().find(|s| s.id == id)
     }
-    fn expire(&mut self, now: i64) {
+    /// 시간이 지난 것을 버린다. 맡긴 내용에 개인 키가 있을 수 있어 다음 변경을 기다리지 않고 때마다 부른다
+    pub fn expire(&mut self, now: i64) {
         self.items.retain(|s| s.alive(now));
     }
     pub fn len(&self) -> usize {

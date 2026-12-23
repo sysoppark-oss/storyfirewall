@@ -17,6 +17,17 @@ impl WinWfp {
         eng.ensure_provider_sublayer().map_err(|e| e.to_string())?;
         Ok(Self { eng })
     }
+
+    /// 읽기. BFE 가 다시 시작해 핸들이 죽었으면 한 번 다시 열어 본다
+    fn read<T>(
+        &mut self,
+        f: impl Fn(&policy::wfp::Engine) -> policy::Result<T>,
+    ) -> Result<T, String> {
+        f(&self.eng).or_else(|_| {
+            *self = Self::open()?;
+            f(&self.eng).map_err(|e| e.to_string())
+        })
+    }
 }
 
 impl WfpBackend for WinWfp {
@@ -26,15 +37,19 @@ impl WfpBackend for WinWfp {
     }
     fn list_ours(&mut self) -> Result<Vec<u64>, String> {
         Ok(self
-            .eng
-            .list_ours()
-            .map_err(|e| e.to_string())?
+            .read(|e| e.list_ours())?
             .into_iter()
             .map(|(id, _, _)| id)
             .collect())
     }
     fn list_keys(&mut self) -> Result<Vec<(u64, String)>, String> {
-        self.eng.list_keys().map_err(|e| e.to_string())
+        self.read(|e| e.list_keys())
+    }
+    fn list_labels(&mut self) -> Result<Vec<(u64, String)>, String> {
+        self.read(|e| e.list_labels())
+    }
+    fn list_threat(&mut self) -> Result<Vec<(u64, String)>, String> {
+        self.read(|e| e.list_threat())
     }
 }
 
@@ -46,5 +61,8 @@ impl WfpBackend for NoWfp {
     }
     fn list_ours(&mut self) -> Result<Vec<u64>, String> {
         Ok(vec![])
+    }
+    fn list_threat(&mut self) -> Result<Vec<(u64, String)>, String> {
+        Err(format!("WFP 사용 불가: {}", self.0))
     }
 }

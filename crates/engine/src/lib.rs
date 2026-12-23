@@ -105,6 +105,12 @@ pub struct Engine<'a> {
     open_conds: Vec<OpenCond>,
     /// 우리가 지우는 중인 필터 (삭제 콜백에서 변조와 구분)
     removing: HashSet<u64>,
+    /// 차단 목록 필터가 사라진 것을 이미 알렸는가(되살릴 때까지 같은 사건을 쌓지 않게)
+    threat_missing_told: bool,
+    /// 다시 걸지 못한다고 이미 알린 정책
+    unrestorable_told: HashSet<i64>,
+    /// 기록에 실패해 되돌려 걸어 둔 필터(정책 → 번호). 막고는 있지만 기록에 없다. 다음에 그 정책을 바꾸거나 되살릴 때 함께 지운다
+    strays: HashMap<i64, Vec<u64>>,
     /// 서킷 브레이커: 정책별 재등록 시각(단조 초)
     reregs: HashMap<i64, Vec<i64>>,
     backoff_until: HashMap<i64, i64>,
@@ -141,6 +147,9 @@ impl<'a> Engine<'a> {
             guard: Guard::new(protected),
             open_conds: Vec::new(),
             removing: HashSet::new(),
+            threat_missing_told: false,
+            unrestorable_told: HashSet::new(),
+            strays: HashMap::new(),
             reregs: HashMap::new(),
             backoff_until: HashMap::new(),
             backoff_step: HashMap::new(),
@@ -333,6 +342,7 @@ impl<'a> Engine<'a> {
                 weight: None,
                 ip_family: None,
                 emergency: false,
+                threat: false,
                 service: None,
             });
         }
@@ -698,23 +708,9 @@ impl<'a> Engine<'a> {
                 "정책당 필터 상한 {MAX_FILTERS_PER_POLICY} 초과"
             )]));
         }
-        let ids = self
-            .backend
-            .replace(&[], &add)
-            .map_err(EngineError::Backend)?;
-        if ids.len() != add.len() {
-            return Err(EngineError::Backend(format!(
-                "필터 수 불일치 {} != {}",
-                ids.len(),
-                add.len()
-            )));
-        }
-        let tx = self.store.conn.unchecked_transaction()?;
-        for (id, s) in ids.iter().zip(&add) {
-            EngineStore::insert_filter_tx(&tx, *id, parent, row.version, s, Some(expires_at))?;
-        }
-        tx.commit()?;
-        self.record_keys(&ids);
+        self.fresh(&[])?;
+        let add: Vec<_> = add.into_iter().map(|s| (s, Some(expires_at))).collect();
+        let ids = self.commit_filters(parent, row.version, &[], &[], &add)?;
         self.store.history(
             now,
             parent,
@@ -749,34 +745,83 @@ impl<'a> Engine<'a> {
         if remove.is_empty() && add.is_empty() {
             return Ok(0);
         }
-        self.removing.extend(remove.iter().copied());
-        let res = self.backend.replace(remove, &add);
+        let remove = &self.fresh(remove)?[..];
         for id in remove {
+            if self
+                .store
+                .filter(*id)?
+                .is_some_and(|r| r.policy_id != policy_id)
+            {
+                return Err(EngineError::Backend(
+                    "필터 번호가 그사이 바뀌었습니다. 다시 해 주세요".into(),
+                ));
+            }
+        }
+        let add: Vec<_> = add
+            .into_iter()
+            .map(|s| {
+                let exp = is_address_block(&s).then_some(addr_exp);
+                (s, exp)
+            })
+            .collect();
+        let ids = self.commit_filters(policy_id, version, remove, &[], &add)?;
+        Ok(ids.len())
+    }
+
+    /// `remove` 를 지우고 `add`(명세 하나 = 필터 하나, 기한)를 넣은 뒤 기록한다. `dead` = 필터는 이미 없고 줄만 남은 것.
+    /// 기록에 실패하면 WFP 도 되돌린다 — 기록에 없는 필터가 쌓이거나 두 판이 함께 걸리지 않게
+    fn commit_filters(
+        &mut self,
+        policy_id: i64,
+        version: i64,
+        remove: &[u64],
+        dead: &[u64],
+        add: &[(BlockSpec, Option<i64>)],
+    ) -> Result<Vec<u64>> {
+        let mut old = Vec::new();
+        for id in remove {
+            if let Some(r) = self.store.filter(*id)? {
+                old.extend(r.spec.split_family());
+            }
+        }
+        let strays = self.strays.get(&policy_id).cloned().unwrap_or_default();
+        let gone: Vec<u64> = remove.iter().chain(&strays).copied().collect();
+        let specs: Vec<BlockSpec> = add.iter().map(|x| x.0.clone()).collect();
+        self.removing.extend(gone.iter().copied());
+        let res = self.backend.replace(&gone, &specs);
+        for id in &gone {
             self.removing.remove(id);
         }
         let ids = res.map_err(EngineError::Backend)?;
-        if ids.len() != add.len() {
-            return Err(EngineError::Backend(format!(
-                "필터 수 불일치 {} != {}",
-                ids.len(),
-                add.len()
-            )));
+        self.strays.remove(&policy_id);
+        let write = || -> Result<()> {
+            if ids.len() != add.len() {
+                return Err(EngineError::Backend(format!(
+                    "필터 수 불일치 {} != {}",
+                    ids.len(),
+                    add.len()
+                )));
+            }
+            let tx = self.store.conn.unchecked_transaction()?;
+            for id in remove.iter().chain(dead) {
+                tx.execute("DELETE FROM wfp_filters WHERE filter_id = ?1", [*id as i64])?;
+            }
+            for (id, (s, exp)) in ids.iter().zip(add) {
+                EngineStore::insert_filter_tx(&tx, *id, policy_id, version, s, *exp)?;
+            }
+            tx.commit()?;
+            Ok(())
+        };
+        if let Err(e) = write() {
+            // 되돌려 건 것은 번호가 달라 기록과 맞지 않는다. 못 되돌렸으면 새로 건 것이 그대로 남아 있다
+            let left = self.backend.replace(&ids, &old).unwrap_or(ids);
+            if !left.is_empty() {
+                self.strays.insert(policy_id, left);
+            }
+            return Err(e);
         }
-        let tx = self.store.conn.unchecked_transaction()?;
-        for id in remove {
-            tx.execute("DELETE FROM wfp_filters WHERE filter_id = ?1", [*id as i64])?;
-        }
-        for (id, s) in ids.iter().zip(&add) {
-            let exp = if is_address_block(s) {
-                Some(addr_exp)
-            } else {
-                None
-            };
-            EngineStore::insert_filter_tx(&tx, *id, policy_id, version, s, exp)?;
-        }
-        tx.commit()?;
         self.record_keys(&ids);
-        Ok(ids.len())
+        Ok(ids)
     }
 
     /// 필터만 지운다 (정책 무관, 주소 차단 만료 등)
@@ -784,6 +829,7 @@ impl<'a> Engine<'a> {
         if ids.is_empty() {
             return Ok(());
         }
+        let ids = &self.fresh(ids)?[..];
         self.removing.extend(ids.iter().copied());
         let res = self.backend.replace(ids, &[]);
         for id in ids {
@@ -791,6 +837,17 @@ impl<'a> Engine<'a> {
         }
         res.map_err(EngineError::Backend)?;
         self.store.delete_filters(ids)?;
+        Ok(())
+    }
+
+    /// 기록에 없이 걸려 있는 이 정책의 필터를 지운다
+    fn drop_strays(&mut self, policy_id: i64) -> Result<()> {
+        if let Some(ids) = self.strays.get(&policy_id) {
+            self.backend
+                .replace(ids, &[])
+                .map_err(EngineError::Backend)?;
+            self.strays.remove(&policy_id);
+        }
         Ok(())
     }
 
@@ -802,6 +859,7 @@ impl<'a> Engine<'a> {
             .map(|r| r.filter_id)
             .collect();
         self.drop_filters(&ids)?;
+        self.drop_strays(policy_id)?;
         Ok(ids.len())
     }
 
@@ -854,6 +912,7 @@ impl<'a> Engine<'a> {
             None => {
                 let n = cur.len();
                 self.drop_filters(&cur)?;
+                self.drop_strays(policy_id)?;
                 self.store.delete_open_conds(policy_id)?;
                 self.store.set_state(policy_id, State::RolledBack, None)?;
                 self.store.history(
@@ -1220,27 +1279,23 @@ impl<'a> Engine<'a> {
     }
 
     fn reregister(&mut self, policy_id: i64, row: FilterRow) -> Result<()> {
-        // 지워진 필터의 DB 행을 새 ID 행으로 바꾼다 (BFE 에는 이미 없음)
-        self.store.delete_filters(&[row.filter_id])?;
+        // 그사이 대조가 이미 되살렸거나 번호가 옮겨 간 줄이면 하지 않는다(필터가 두 벌이 된다)
+        if !self
+            .store
+            .filter(row.filter_id)?
+            .is_some_and(|r| r.policy_id == policy_id && r.spec == row.spec)
+        {
+            return Ok(());
+        }
+        // 지워진 필터의 DB 행을 새 ID 행으로 바꾼다 (BFE 에는 이미 없음). 넣기에 실패하면 옛 행이 남아 다음에 다시 한다
         // 저장된 명세는 이미 한 주소 체계(split_family 뒤)지만, 예전 행이면 여기서 나눈다
-        let specs = row.spec.split_family();
-        let ids = self
-            .backend
-            .replace(&[], &specs)
-            .map_err(EngineError::Backend)?;
-        if ids.len() != specs.len() {
-            return Err(EngineError::Backend(format!(
-                "필터 수 불일치 {} != {}",
-                ids.len(),
-                specs.len()
-            )));
-        }
-        let tx = self.store.conn.unchecked_transaction()?;
-        for (id, s) in ids.iter().zip(&specs) {
-            EngineStore::insert_filter_tx(&tx, *id, policy_id, row.version, s, row.expires_at)?;
-        }
-        tx.commit()?;
-        self.record_keys(&ids);
+        let add: Vec<_> = row
+            .spec
+            .split_family()
+            .into_iter()
+            .map(|s| (s, row.expires_at))
+            .collect();
+        let ids = self.commit_filters(policy_id, row.version, &[], &[row.filter_id], &add)?;
         self.store.history(
             self.clock.wall(),
             policy_id,
@@ -1510,54 +1565,141 @@ impl<'a> Engine<'a> {
     }
 
     /// 재시작 대조 전: 키가 같은데 번호가 달라진 필터는 DB 번호만 고친다(재등록·고아 제거·변조 사건을 만들지 않는다).
-    /// 키가 비어 있는 예전 행은 번호가 같으면 키를 채운다. 돌려주는 값 = 번호를 고친 수
-    fn sync_filter_keys(&mut self) -> Result<usize> {
+    /// 재부팅 뒤에는 옛 번호를 **다른** 필터가 쓰고 있거나 곧 쓰게 된다 → 번호가 아니라 키로 짝짓고, 필터가 사라진 줄은
+    /// 모두 살아 있을 수 없는 번호로 옮겨 "빠진 필터"로 다시 등록되게 한다
+    fn sync_filter_keys(&mut self) -> Result<()> {
         let live = self.backend.list_keys().map_err(EngineError::Backend)?;
         if live.is_empty() {
-            return Ok(0);
+            // 키를 모르는 백엔드이거나 WFP 를 못 연 상태면 번호로만 대조한다
+            let ours = self.backend.list_ours().map_err(EngineError::Backend)?;
+            if !ours.is_empty() || self.backend.list_threat().is_err() {
+                return Ok(());
+            }
         }
-        let db_ids: HashSet<u64> = self
-            .store
-            .all_filters()?
-            .into_iter()
-            .map(|r| r.filter_id)
-            .collect();
-        let live_ids: HashSet<u64> = live.iter().map(|x| x.0).collect();
-        let by_key = self.store.filter_ids_by_key()?;
-        let mut renumbered = 0;
-        for (id, key) in &live {
-            if db_ids.contains(id) {
-                self.store.set_filter_key(*id, key)?;
-            } else if let Some(old) = by_key.get(key) {
-                // 옛 번호가 지금 살아 있는 다른 필터 번호와 같다면(번호 재사용) 그쪽은 따로 대조된다 — 옛 번호가 죽었을 때만
-                if !live_ids.contains(old) {
-                    self.store.renumber_filter(*old, *id)?;
-                    renumbered += 1;
+        self.sync_threat_keys(&live)?;
+        self.sync_policy_keys(&live, true)?;
+        Ok(())
+    }
+
+    /// 정책을 바꾸기 직전: 서비스가 도는 중에도 BFE 가 다시 시작하면 번호가 바뀐다. 기록을 지금 번호로 맞추고 `ids` 도 바꿔 준다
+    fn fresh(&mut self, ids: &[u64]) -> Result<Vec<u64>> {
+        let live = self.backend.list_keys().map_err(EngineError::Backend)?;
+        if live.is_empty() {
+            return Ok(ids.to_vec());
+        }
+        let moved: HashMap<u64, u64> = self.sync_policy_keys(&live, false)?.into_iter().collect();
+        Ok(ids
+            .iter()
+            .map(|i| moved.get(i).copied().unwrap_or(*i))
+            .collect())
+    }
+
+    /// 돌려주는 값 = 옮긴 (옛 번호, 지금 번호). `all` 이면 필터가 사라진 줄을 모두 비켜 놓는다(부른 쪽이 곧 되살린다).
+    /// 아니면 번호를 빼앗긴 줄만 비켜 놓는다
+    fn sync_policy_keys(&mut self, live: &[(u64, String)], all: bool) -> Result<Vec<(u64, u64)>> {
+        let by_key: HashMap<&str, u64> = live.iter().map(|(i, k)| (k.as_str(), *i)).collect();
+        let by_id: HashMap<u64, &str> = live.iter().map(|(i, k)| (*i, k.as_str())).collect();
+        let rows = self.store.filter_keys()?;
+        let mut moves: Vec<(u64, Option<u64>)> = Vec::new();
+        let mut gone: Vec<u64> = Vec::new();
+        for (id, key) in &rows {
+            let Some(k) = key else { continue };
+            match by_key.get(k.as_str()) {
+                Some(n) if n == id => {}
+                Some(n) => moves.push((*id, Some(*n))),
+                None => gone.push(*id),
+            }
+        }
+        let renumbered = moves.len();
+        // 키를 못 적은 줄: 번호만으로는 이웃 필터를 제 것으로 안다 → 임자 없는 필터 중 이름표가 같은 것과 짝짓는다
+        let mut keyed: Vec<u64> = Vec::new();
+        if rows.iter().any(|r| r.1.is_none()) {
+            let mut taken: HashSet<u64> = rows
+                .iter()
+                .filter_map(|(_, k)| by_key.get(k.as_deref()?).copied())
+                .collect();
+            taken.extend(self.store.threat_rows()?.into_iter().map(|r| r.0));
+            let mut free: HashMap<String, Vec<u64>> = HashMap::new();
+            for (id, l) in self.backend.list_labels().map_err(EngineError::Backend)? {
+                if !taken.contains(&id) && by_id.contains_key(&id) {
+                    free.entry(l).or_default().push(id);
                 }
             }
+            let mut want: HashMap<String, Vec<FilterRow>> = HashMap::new();
+            for (id, _) in rows.iter().filter(|r| r.1.is_none()) {
+                if let Some(f) = self.store.filter(*id)? {
+                    want.entry(f.spec.label()).or_default().push(f);
+                }
+            }
+            for (l, fs) in want {
+                let have = free.remove(&l).unwrap_or_default();
+                let now = if have.is_empty() {
+                    None
+                } else if have.len() == 1 && fs.len() == 1 {
+                    Some(have)
+                } else if fs.iter().all(|f| f.spec.filter_count() == 1) {
+                    // 이름표가 같은 것이 여럿(한 정책의 프로그램 여러 개)이면 어느 것이 어느 줄인지 알 수 없다
+                    // → 그 묶음을 한 트랜잭션으로 다시 건다
+                    let specs: Vec<BlockSpec> = fs.iter().map(|f| f.spec.clone()).collect();
+                    self.removing.extend(have.iter().copied());
+                    let res = self.backend.replace(&have, &specs);
+                    for id in &have {
+                        self.removing.remove(id);
+                    }
+                    match res {
+                        Ok(ids) if ids.len() == fs.len() => Some(ids),
+                        Ok(_) => None,
+                        // 옛 필터가 그대로 막고 있다. 줄도 그대로 두고 다음에 다시
+                        Err(e) => {
+                            eprintln!("engine: 키 없는 필터를 다시 걸지 못했습니다: {e}");
+                            continue;
+                        }
+                    }
+                } else {
+                    None
+                };
+                match now {
+                    Some(ids) => {
+                        for (f, n) in fs.iter().zip(ids) {
+                            moves.push((f.filter_id, Some(n)));
+                            keyed.push(n);
+                        }
+                    }
+                    None => gone.extend(fs.iter().map(|f| f.filter_id)),
+                }
+            }
+        }
+        // 재등록을 늦춰 둔 줄은 그 차례가 번호로 찾는다
+        let later: HashSet<u64> = self.pending_rereg.iter().map(|x| x.1.filter_id).collect();
+        moves.extend(
+            gone.into_iter()
+                .filter(|id| (*id as i64) > 0)
+                .filter(|id| (all && !later.contains(id)) || by_id.contains_key(id))
+                .map(|id| (id, None)),
+        );
+        if moves.is_empty() {
+            return Ok(Vec::new());
+        }
+        let moved = self.store.renumber_filters(&moves)?;
+        if !keyed.is_empty() {
+            self.record_keys(&keyed);
         }
         if renumbered > 0 {
             self.event("policy_filters_renumbered", 1, format!("BFE 가 필터 번호를 새로 매겨 기록 {renumbered}건의 번호를 맞췄습니다(같은 필터 키)"))?;
         }
-        Ok(renumbered)
+        Ok(moved)
     }
 
-    /// 서비스 시작 시: BFE 와 DB 대조
-    pub fn reconcile(&mut self) -> Result<(usize, usize)> {
-        self.sync_filter_keys()?;
-        // 예전 형식(ip_family 없음) 행 정규화 (21차 Q4): 예전 행 1개 = 필터 1개였는데 명세는 두 체계를 원할 수 있다.
-        // 그대로 두면 자가 치유가 그 행을 두 체계로 다시 넣어 필터가 늘어난다(시험에서 재현). → 살아 있는 예전 필터를
-        // 지우고 주소 체계별로 다시 넣는 것을 한 트랜잭션으로(swap). 살아 있지 않으면 아래 재등록이 나눠서 넣는다.
-        self.normalize_legacy_rows()?;
-        self.rebind_interfaces()?;
+    /// 기록에는 있는데 WFP 에 없는 정책 필터를 다시 건다. 긴급 차단은 되살리지 않고 만료로 닫는다.
+    /// 다시 걸 수 없는 것(어댑터·실행 파일 없음)은 알리고 건너뛴다 — 하나 때문에 나머지 대조가 멈추지 않게
+    /// `start` = 서비스를 켤 때의 대조
+    fn restore_missing(&mut self, start: bool) -> Result<usize> {
         let live: HashSet<u64> = self
             .backend
             .list_ours()
             .map_err(EngineError::Backend)?
             .into_iter()
             .collect();
-        let mut db_ids: HashSet<u64> = HashSet::new();
-        let mut restored = 0;
         // 긴급 차단 필터는 영구가 아니라 재부팅하면 사라진다(안전판, 3판 1-1). 그 필터가 하나도 살아 있지 않으면
         // 되살리지 않고 정책을 만료로 닫는다 — 자가 치유가 재부팅 뒤 PC 를 다시 가두지 않게.
         if let Some((eid, _, _, _)) = self.emergency_status()? {
@@ -1577,30 +1719,353 @@ impl<'a> Engine<'a> {
                 }
                 self.confirm_mono.remove(&eid);
                 self.store.set_state(eid, State::Expired, None)?;
-                self.store.history(
-                    self.clock.wall(),
-                    eid,
-                    "expire",
-                    "system:reboot",
-                    "재부팅으로 해제",
-                )?;
-                self.event(
-                    "emergency_off",
-                    2,
-                    "긴급 차단이 재부팅으로 풀렸습니다(다시 걸지 않음)".into(),
-                )?;
+                let (actor, why, severity, detail) = if start {
+                    (
+                        "system:reboot",
+                        "재부팅으로 해제",
+                        2,
+                        "긴급 차단이 재부팅으로 풀렸습니다(다시 걸지 않음)",
+                    )
+                } else {
+                    (
+                        "system",
+                        "필터가 밖에서 지워져 해제",
+                        3,
+                        "긴급 차단 필터가 밖에서 지워져 풀렸습니다(다시 걸지 않음). 계속 막으려면 다시 켜세요",
+                    )
+                };
+                self.store
+                    .history(self.clock.wall(), eid, "expire", actor, why)?;
+                self.event("emergency_off", severity, detail.into())?;
             }
         }
+        // 정책 판마다 한 트랜잭션으로 되살린다 — 수백 개가 사라져도 WFP 를 줄마다 열거하지 않게
+        let mut groups: std::collections::BTreeMap<(i64, i64), Vec<FilterRow>> = Default::default();
         for row in self.store.all_filters()? {
-            db_ids.insert(row.filter_id);
-            let active = self.store.policy(row.policy_id)?.map_or(false, |p| {
-                matches!(p.state, State::Applied | State::Confirmed)
-            });
-            if !live.contains(&row.filter_id) && active {
-                self.reregister(row.policy_id, row)?;
-                restored += 1;
+            if !live.contains(&row.filter_id) {
+                groups
+                    .entry((row.policy_id, row.version))
+                    .or_default()
+                    .push(row);
             }
         }
+        let mut restored = 0;
+        for ((pid, version), rows) in groups {
+            // 거듭 지워져 늦춰 둔 것은 그 차례에
+            if self.pending_rereg.iter().any(|(p, _)| *p == pid)
+                || !self
+                    .store
+                    .policy(pid)?
+                    .is_some_and(|p| matches!(p.state, State::Applied | State::Confirmed))
+            {
+                continue;
+            }
+            let mut why = None;
+            let mut todo = vec![&rows[..]];
+            while let Some(part) = todo.pop() {
+                let dead: Vec<u64> = part.iter().map(|r| r.filter_id).collect();
+                let add: Vec<_> = part
+                    .iter()
+                    .flat_map(|r| r.spec.split_family().into_iter().map(|s| (s, r.expires_at)))
+                    .collect();
+                match self.commit_filters(pid, version, &[], &dead, &add) {
+                    Ok(ids) => {
+                        restored += part.len();
+                        self.store.history(
+                            self.clock.wall(),
+                            pid,
+                            "self_heal",
+                            "system",
+                            &format!("filters {dead:?} -> {ids:?}"),
+                        )?;
+                    }
+                    Err(EngineError::Backend(e)) => {
+                        // 빈 트랜잭션도 안 되면 WFP 자체를 못 쓰는 것이다. 나눠 봐야 하나씩 기다리기만 한다
+                        if let Err(e) = self.backend.replace(&[], &[]) {
+                            return Err(EngineError::Backend(e));
+                        }
+                        // 못 거는 것(어댑터·실행 파일 없음)이 섞였다: 반씩 나눠 가려낸다
+                        if part.len() > 1 {
+                            let (a, b) = part.split_at(part.len() / 2);
+                            todo.push(b);
+                            todo.push(a);
+                        } else {
+                            why = Some(e);
+                        }
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
+            match why {
+                Some(e) if self.unrestorable_told.insert(pid) => {
+                    self.event(
+                        "policy_filter_unrestorable",
+                        3,
+                        format!("정책 {pid} 의 사라진 필터를 다시 걸지 못했습니다(다음 대조 때 다시 합니다): {e}"),
+                    )?;
+                }
+                Some(_) => {}
+                // 되살아났으니 다음에 또 못 걸면 다시 알린다
+                None => {
+                    self.unrestorable_told.remove(&pid);
+                }
+            }
+        }
+        Ok(restored)
+    }
+
+    /// 차단 목록 필터 기록의 번호를 지금 BFE 번호로(키 기준). 살아 있지 않거나 키를 못 적은 줄은 버린다 —
+    /// 번호로 어림잡으면 다른 필터를 제 것으로 안다. 버린 것은 다음 `sync_threat` 가 다시 맞춘다
+    fn sync_threat_keys(&mut self, live: &[(u64, String)]) -> Result<()> {
+        let rows = self.store.threat_rows()?;
+        if rows.is_empty() {
+            return Ok(());
+        }
+        let by_key: HashMap<&str, u64> = live.iter().map(|(i, k)| (k.as_str(), *i)).collect();
+        let now: Vec<(u64, Option<String>, String)> = rows
+            .iter()
+            .filter_map(|(_, key, d)| Some((*by_key.get(key.as_deref()?)?, key.clone(), d.clone())))
+            .collect();
+        if now != rows {
+            self.store.set_threat_rows(&now)?;
+        }
+        Ok(())
+    }
+
+    /// 차단 목록 필터를 `want`(지문, 명세)와 똑같이 맞춘다. 지문이 같은 묶음은 그대로 두고 바뀐 묶음만
+    /// **한 WFP 트랜잭션**으로 갈아 끼운다 — 바꾸는 동안 막는 것이 비지 않고, 실패하면 옛 필터가 그대로 남는다.
+    /// 누가 지운 필터도 여기서 다시 들어간다. 돌려주는 값 = (넣은 수, 지운 수). 명세 하나는 주소 체계가 하나여야 한다.
+    pub fn sync_threat(&mut self, want: &[(String, BlockSpec)]) -> Result<(usize, usize)> {
+        self.sync_threat_leaving(want, &HashSet::new())
+    }
+
+    /// `sync_threat` 와 같되, `want` 나 기록에 없는 필터라도 이름이 `leave` 에 있으면 지우지 않는다
+    /// (막고 있는데 지금은 다시 넣을 수 없는 프로그램 — 지우면 풀려 버린다)
+    pub fn sync_threat_leaving(
+        &mut self,
+        want: &[(String, BlockSpec)],
+        leave: &HashSet<String>,
+    ) -> Result<(usize, usize)> {
+        // 주기로 도는 일이다: 기록 DB 가 잠겨 있으면 오래 기다리지 않고 다음에 다시 한다
+        let old = self.store.set_wait(250)?;
+        let r = self.sync_threat_inner(want, leave);
+        self.store.set_wait(old)?;
+        r
+    }
+
+    fn sync_threat_inner(
+        &mut self,
+        want: &[(String, BlockSpec)],
+        leave: &HashSet<String>,
+    ) -> Result<(usize, usize)> {
+        if let Some((_, s)) = want
+            .iter()
+            .find(|(_, s)| !s.threat || s.filter_count() != 1 || s.is_empty_match())
+        {
+            return Err(EngineError::Invalid(vec![format!(
+                "차단 목록 명세가 아님: {}",
+                s.name
+            )]));
+        }
+        let ours = self.backend.list_threat().map_err(EngineError::Backend)?;
+        // 서비스가 도는 중에도 BFE 가 다시 시작하면 번호가 바뀐다 → 견주기 전에 늘 키로 맞춘다
+        let live = self.backend.list_keys().map_err(EngineError::Backend)?;
+        let before = self
+            .store
+            .threat_rows()?
+            .iter()
+            .filter(|r| r.1.is_some())
+            .count();
+        // 기록을 못 고쳐도(디스크 가득) 아래는 키로 다시 견주므로 틀리지 않는다
+        if let Err(e) = self.sync_threat_keys(&live) {
+            eprintln!("threat: 필터 번호를 고쳐 적지 못했습니다: {e}");
+        }
+        // 정책 필터도 함께 본다: 도는 중 밖에서 지워졌으면 다시 걸고, 긴급 차단이 사라졌으면 만료로 닫는다
+        match self
+            .sync_policy_keys(&live, true)
+            .and_then(|_| self.restore_missing(false))
+        {
+            Ok(0) => {}
+            Ok(n) => {
+                let _ = self.event(
+                    "policy_tampered",
+                    3,
+                    format!("밖에서 지워진 정책 필터 {n}개를 다시 걸었습니다"),
+                );
+            }
+            Err(e) => eprintln!("engine: 정책 필터를 다시 맞추지 못했습니다: {e}"),
+        }
+        let by_key: HashMap<&str, u64> = live.iter().map(|(i, k)| (k.as_str(), *i)).collect();
+        let rows: Vec<(u64, Option<String>, String)> = self
+            .store
+            .threat_rows()?
+            .into_iter()
+            .filter_map(|(_, k, d)| Some((*by_key.get(k.as_deref()?)?, k, d)))
+            .collect();
+        let wanted: HashSet<&str> = want.iter().map(|(d, _)| d.as_str()).collect();
+        let mut keep: Vec<(u64, Option<String>, String)> = Vec::new();
+        let mut have: HashSet<String> = HashSet::new();
+        let mut remove = Vec::new();
+        let vanished = before.saturating_sub(rows.len());
+        let left: HashSet<u64> = ours
+            .iter()
+            .filter(|(_, name)| leave.contains(name))
+            .map(|x| x.0)
+            .collect();
+        for r in rows.iter() {
+            if left.contains(&r.0) && !wanted.contains(r.2.as_str()) {
+                keep.push(r.clone());
+            } else if wanted.contains(r.2.as_str()) && have.insert(r.2.clone()) {
+                keep.push(r.clone());
+            } else {
+                remove.push(r.0);
+            }
+        }
+        // 걸려 있는데 기록에 없는 것(기록 실패·중간에 꺼짐): 무엇을 막는지 모르므로 지운다. 끄기·풀기가 헛돌지 않게
+        let known: HashSet<u64> = rows.iter().map(|r| r.0).collect();
+        remove.extend(
+            ours.into_iter()
+                .map(|x| x.0)
+                .filter(|id| !known.contains(id) && !left.contains(id)),
+        );
+        let add: Vec<&(String, BlockSpec)> = want
+            .iter()
+            .filter(|(d, _)| have.insert(d.clone()))
+            .collect();
+        if vanished > 0 && !self.threat_missing_told {
+            self.threat_missing_told = true;
+            // 사건을 못 적어도 되살리기는 한다
+            let _ = self.event(
+                "threat_filters_missing",
+                3,
+                format!("차단 목록 필터 {vanished}개가 밖에서 지워져 다시 맞춥니다"),
+            );
+        }
+        if add.is_empty() && remove.is_empty() {
+            self.threat_missing_told = false;
+            return Ok((0, 0));
+        }
+        let specs: Vec<BlockSpec> = add.iter().map(|x| x.1.clone()).collect();
+        self.removing.extend(remove.iter().copied());
+        let res = self.backend.replace(&remove, &specs);
+        for id in &remove {
+            self.removing.remove(id);
+        }
+        let ids = res.map_err(EngineError::Backend)?;
+        if ids.len() != specs.len() {
+            return Err(EngineError::Backend(format!(
+                "필터 수 불일치 {} != {}",
+                ids.len(),
+                specs.len()
+            )));
+        }
+        let keys: HashMap<u64, String> = self
+            .backend
+            .list_keys()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        for (id, (d, _)) in ids.iter().zip(&add) {
+            keep.push((*id, keys.get(id).cloned(), d.clone()));
+        }
+        // 필터는 이미 바뀌었다. 기록에 실패해도(디스크 가득) 실패라고 하지 않는다 — 다음 대조가 기록에 없는 필터를
+        // 한 트랜잭션으로 갈아 끼워 바로잡는다. 여기서 되돌리면 끄기·풀기가 영영 안 된다
+        if let Err(e) = self.store.set_threat_rows(&keep) {
+            eprintln!("threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): {e}");
+        }
+        self.threat_missing_told = false;
+        Ok((ids.len(), remove.len()))
+    }
+
+    /// 차단 목록 구역에 필터 묶음들을 더하기만 한다(전체 대조 없이). 묶음 하나는 모두 들어가거나 하나도 안 들어간다.
+    /// 못 넣는 묶음이 섞이면 반씩 나눠 가려낸다. 돌려주는 값 = 못 넣은 (묶음 차례, 까닭)
+    pub fn add_threat(&mut self, groups: &[&[(String, BlockSpec)]]) -> Vec<(usize, String)> {
+        let mut bad = Vec::new();
+        let mut put: Vec<(u64, String)> = Vec::new();
+        let mut todo = vec![(0, groups.len())];
+        while let Some((a, b)) = todo.pop() {
+            if a == b {
+                continue;
+            }
+            let part: Vec<&(String, BlockSpec)> =
+                groups[a..b].iter().flat_map(|g| g.iter()).collect();
+            let res = if part
+                .iter()
+                .any(|(_, s)| !s.threat || s.filter_count() != 1 || s.is_empty_match())
+            {
+                Err("차단 목록 명세가 아님".to_string())
+            } else {
+                let specs: Vec<BlockSpec> = part.iter().map(|x| x.1.clone()).collect();
+                self.backend.replace(&[], &specs)
+            };
+            match res {
+                Ok(ids) => put.extend(ids.into_iter().zip(part.iter().map(|x| x.0.clone()))),
+                Err(e) if b - a == 1 => bad.push((a, e)),
+                Err(_) => {
+                    let m = a + (b - a) / 2;
+                    todo.push((m, b));
+                    todo.push((a, m));
+                }
+            }
+        }
+        if put.is_empty() {
+            return bad;
+        }
+        // 기록에 실패하면 다음 대조(sync_threat)가 기록에 없는 필터로 보고 정리한 뒤 다시 넣는다
+        let keys: HashMap<u64, String> = self
+            .backend
+            .list_keys()
+            .unwrap_or_default()
+            .into_iter()
+            .collect();
+        let rows: Vec<_> = put
+            .into_iter()
+            .map(|(id, d)| (id, keys.get(&id).cloned(), d))
+            .collect();
+        if let Err(e) = self.store.add_threat_rows(&rows) {
+            eprintln!("threat: 필터 기록을 적지 못했습니다(다음 대조 때 다시): {e}");
+        }
+        bad
+    }
+
+    /// 지금 실제로 걸려 있는 차단 목록 필터의 이름(기록이 아니라 WFP 에서 읽는다)
+    pub fn threat_names(&mut self) -> Result<Vec<String>> {
+        Ok(self
+            .backend
+            .list_threat()
+            .map_err(EngineError::Backend)?
+            .into_iter()
+            .map(|x| x.1)
+            .collect())
+    }
+
+    /// 서비스 시작 시: BFE 와 DB 대조
+    pub fn reconcile(&mut self) -> Result<(usize, usize)> {
+        self.sync_filter_keys()?;
+        // 예전 형식(ip_family 없음) 행 정규화 (21차 Q4): 예전 행 1개 = 필터 1개였는데 명세는 두 체계를 원할 수 있다.
+        // 그대로 두면 자가 치유가 그 행을 두 체계로 다시 넣어 필터가 늘어난다(시험에서 재현). → 살아 있는 예전 필터를
+        // 지우고 주소 체계별로 다시 넣는 것을 한 트랜잭션으로(swap). 살아 있지 않으면 아래 재등록이 나눠서 넣는다.
+        self.normalize_legacy_rows()?;
+        self.rebind_interfaces()?;
+        let live: HashSet<u64> = self
+            .backend
+            .list_ours()
+            .map_err(EngineError::Backend)?
+            .into_iter()
+            .collect();
+        let restored = self.restore_missing(true)?;
+        let mut db_ids: HashSet<u64> = HashSet::new();
+        // 차단 목록 필터는 정책 기록이 아니라 따로 적어 둔다 — 고아(변조 의심)로 지우지 않게
+        // (기록에 없는 차단 목록 필터는 바로 뒤의 sync_threat 가 정리한다)
+        db_ids.extend(self.store.threat_rows()?.into_iter().map(|r| r.0));
+        db_ids.extend(
+            self.backend
+                .list_threat()
+                .unwrap_or_default()
+                .into_iter()
+                .map(|x| x.0),
+        );
+        db_ids.extend(self.store.filter_keys()?.into_iter().map(|r| r.0));
         let orphans: Vec<u64> = live.difference(&db_ids).copied().collect();
         if !orphans.is_empty() {
             self.removing.extend(orphans.iter().copied());

@@ -555,7 +555,7 @@ pub fn start(cfg: Config, sink: Option<Sender<Vec<Event>>>) -> Result<Session> {
                 .iter()
                 .map(|f| format!("{} {} {:?} <- {:?}", f.ts, f.kind, f.path, f.from))
                 .collect();
-            report.volumes = ctx.volumes.clone();
+            report.volumes = ctx.volumes.read().unwrap().clone();
             report.rename_methods = ctx
                 .rename_methods
                 .lock()

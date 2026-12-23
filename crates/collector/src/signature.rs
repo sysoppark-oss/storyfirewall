@@ -5,7 +5,9 @@
 //! - 서명자·발급자 이름은 WTHelperProvDataFromStateData → 첫 서명자 → 체인[0] 인증서에서 읽는다.
 
 use windows_sys::core::GUID;
-use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_READ, INVALID_HANDLE_VALUE};
+use windows_sys::Win32::Foundation::{
+    CloseHandle, GetLastError, ERROR_NOT_FOUND, GENERIC_READ, INVALID_HANDLE_VALUE,
+};
 use windows_sys::Win32::Security::Cryptography::Catalog::{
     CryptCATAdminAcquireContext2, CryptCATAdminCalcHashFromFileHandle2,
     CryptCATAdminEnumCatalogFromHash, CryptCATAdminReleaseCatalogContext,
@@ -129,8 +131,11 @@ fn verify_embedded(path: &str) -> (i32, Option<String>, Option<String>) {
     (rc, names.0, names.1)
 }
 
-/// 카탈로그 서명 검증: 파일 해시 → 카탈로그 → WTD_CHOICE_CATALOG
-fn verify_catalog(path: &str) -> Option<(i32, Option<String>, Option<String>)> {
+type Verified = (i32, Option<String>, Option<String>);
+
+/// 카탈로그 서명 검증: 파일 해시 → 카탈로그 → WTD_CHOICE_CATALOG.
+/// 카탈로그에 없으면 Ok(None). 확인 자체를 못 했으면(파일 잠김, 암호화 서비스 멈춤) Err(오류 번호) — "서명 없음"이 아니다
+fn verify_catalog(path: &str) -> Result<Option<Verified>, u32> {
     let wpath = wide(path);
     let h = unsafe {
         CreateFileW(
@@ -144,7 +149,7 @@ fn verify_catalog(path: &str) -> Option<(i32, Option<String>, Option<String>)> {
         )
     };
     if h == INVALID_HANDLE_VALUE {
-        return None;
+        return Err(unsafe { GetLastError() });
     }
     let mut admin: isize = 0;
     let driver_action: GUID = GUID::from_u128(0xf750e6c3_38ee_11d1_85e5_00c04fc295ee); // DRIVER_ACTION_VERIFY
@@ -158,8 +163,9 @@ fn verify_catalog(path: &str) -> Option<(i32, Option<String>, Option<String>)> {
         )
     } == 0
     {
+        let e = unsafe { GetLastError() };
         unsafe { CloseHandle(h) };
-        return None;
+        return Err(e);
     }
     let mut hash_len: u32 = 0;
     unsafe {
@@ -169,16 +175,26 @@ fn verify_catalog(path: &str) -> Option<(i32, Option<String>, Option<String>)> {
     let ok = unsafe {
         CryptCATAdminCalcHashFromFileHandle2(admin, h, &mut hash_len, hash.as_mut_ptr(), 0)
     };
-    let mut result = None;
-    if ok != 0 {
+    let mut result = Ok(None);
+    if ok == 0 {
+        result = Err(unsafe { GetLastError() });
+    } else {
         let mut prev: isize = 0;
         let cat = unsafe {
             CryptCATAdminEnumCatalogFromHash(admin, hash.as_ptr(), hash_len, 0, &mut prev)
         };
-        if cat != 0 {
+        if cat == 0 {
+            // 없는 해시는 ERROR_NOT_FOUND(Windows 11 에서 확인). 다른 오류는 찾아보지 못한 것이다
+            let e = unsafe { GetLastError() };
+            if e != ERROR_NOT_FOUND {
+                result = Err(e);
+            }
+        } else {
             let mut info: CATALOG_INFO = unsafe { std::mem::zeroed() };
             info.cbStruct = std::mem::size_of::<CATALOG_INFO>() as u32;
-            if unsafe { CryptCATCatalogInfoFromContext(cat, &mut info, 0) } != 0 {
+            if unsafe { CryptCATCatalogInfoFromContext(cat, &mut info, 0) } == 0 {
+                result = Err(unsafe { GetLastError() });
+            } else {
                 // 멤버 태그 = 해시 16진 문자열
                 let tag: String = hash[..hash_len as usize]
                     .iter()
@@ -223,7 +239,7 @@ fn verify_catalog(path: &str) -> Option<(i32, Option<String>, Option<String>)> {
                         &mut wd as *mut _ as *mut _,
                     )
                 };
-                result = Some((rc, names.0, names.1));
+                result = Ok(Some((rc, names.0, names.1)));
             }
             unsafe { CryptCATAdminReleaseCatalogContext(admin, cat, 0) };
         }
@@ -246,16 +262,19 @@ pub fn verify(path: &str) -> SigResult {
         };
     }
     match verify_catalog(path) {
-        Some((rc, signer, issuer)) => SigResult {
+        Ok(Some((rc, signer, issuer))) => SigResult {
             signer,
             issuer,
             status: status_of(rc),
             catalog: true,
         },
-        None => SigResult {
+        r => SigResult {
             signer: None,
             issuer: None,
-            status: "nosignature".into(),
+            status: match r {
+                Err(e) => format!("error:{e:08x}"),
+                Ok(_) => "nosignature".into(),
+            },
             catalog: false,
         },
     }

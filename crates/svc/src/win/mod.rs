@@ -11,14 +11,21 @@
 pub mod authn;
 /// A26: 서비스 데이터 폴더 (소유자 검사·보호 DACL)
 pub mod data_dir;
+/// 이 PC 가 쓰는 DNS 서버 주소(차단 목록에서 빼려고)
+pub mod dns;
+/// 차단 목록 받기(WinHTTP)
+pub mod fetch;
 /// ACL 정책 관리: 네트워크 인터페이스 목록
 pub mod netif;
 /// 자동 조사: 브라우저 확장 보조 프로그램 등록(NativeMessagingHosts)
 pub mod nmh;
+/// 도메인 차단: 이름 풀이 규칙(NRPT)과 거름 장치 돌리기
+pub mod nrpt;
 pub mod pipe;
 /// A25: 무작위 파이프 이름 공개(HKLM)·조회, 가로채기 점검
 pub mod pipe_name;
 pub mod process;
+pub mod secret;
 pub mod service;
 pub mod time;
 /// A26: engine::WfpBackend 의 Windows 구현

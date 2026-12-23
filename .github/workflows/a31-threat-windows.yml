@@ -1,0 +1,242 @@
+name: A31 threat lists (real WFP and DNS)
+
+# 자동 차단 실집행 시험. 러너 = 일회용 VM. 제품 서비스를 설치하고 실제 목록을 받아 켠 뒤
+#   ① 목록의 도메인은 0.0.0.0, 다른 이름과 HTTPS 는 그대로  ② 원래 DNS 가 답하지 않는 동안에도 막을 이름이 새지 않는다
+#   ③ 하나만 풀면 그것만 풀린다  ④ 목록의 IP 는 막히고 기록에 남는다  ⑤ 다른 프로그램이 이름 풀이 규칙을 만들 수 있다
+#   ⑥ 서비스를 강제로 끝내도 인터넷이 이어지고, 다시 살아나면 다시 막는다  ⑦ 끄기·제거 뒤 규칙과 필터가 0 이다
+# 악성 사이트에는 접속하지 않는다: 도메인은 이름만 물어 보고, IP 는 막히는지 볼 접속 시도 한 번뿐이다.
+on:
+  push:
+    paths:
+      - "crates/threat/**"
+      - "crates/svc/src/threat.rs"
+      - "crates/svc/src/dns_gate.rs"
+      - "crates/svc/src/win/nrpt.rs"
+      - "crates/svc/src/win/dns.rs"
+      - ".github/workflows/a31-threat-windows.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  run:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: a31-windows-2025-${{ hashFiles('Cargo.lock') }}
+
+      - name: Unit tests on Windows (lists and DNS gate)
+        shell: pwsh
+        run: |
+          cargo test --release --locked -p threat 2>&1 | Tee-Object -FilePath test.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          cargo test --release --locked -p svc --lib dns_gate 2>&1 | Tee-Object -FilePath test.log -Append
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Build service and test client
+        shell: pwsh
+        run: |
+          cargo build --release --locked -p svc --features test-signer --bin svc-poc --bin story-firewall-svc 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: Sign the test client with a self-signed test certificate
+        shell: pwsh
+        run: |
+          $exe = ".\target\release\svc-poc.exe"
+          $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=StoryFirewall Test" -CertStoreLocation Cert:\CurrentUser\My -NotAfter (Get-Date).AddDays(2)
+          $cer = Join-Path $env:RUNNER_TEMP "test.cer"
+          Export-Certificate -Cert $cert -FilePath $cer | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          Import-Certificate -FilePath $cer -CertStoreLocation Cert:\LocalMachine\TrustedPublisher | Out-Null
+          $r = Set-AuthenticodeSignature -FilePath $exe -Certificate $cert -HashAlgorithm SHA256
+          "sign status: $($r.Status)"
+
+      - name: Run scenario
+        shell: pwsh
+        run: |
+          $prod = (Resolve-Path ".\target\release\story-firewall-svc.exe").Path
+          $exe = (Resolve-Path ".\target\release\svc-poc.exe").Path
+          $local = "HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DnsPolicyConfig"
+          $ours = "$local\{7C0B1D52-3E8A-4B7F-9A54-5F1277535301}"
+          function Log($m) { Add-Content -Path run.out -Value $m; Write-Host $m }
+          function Rpc($method, $obj) {
+            $f = Join-Path $env:RUNNER_TEMP ("p-" + [guid]::NewGuid().ToString("N") + ".json")
+            ($obj | ConvertTo-Json -Depth 6 -Compress) | Set-Content -Path $f -Encoding ascii
+            $o = & $exe rpc $method $f 2>&1 | Out-String
+            Add-Content -Path rpc.log -Value ("[" + $method + "] " + $o.Trim())
+            try { return (($o.Trim() -replace '^rpc: ', '') | ConvertFrom-Json) } catch { return $null }
+          }
+          function Rid { "0f3c2a1e-9b7d-4c6a-8e5f-" + ("{0:x12}" -f (Get-Random -Maximum 2147483647)) }
+          function Https { & "$env:SystemRoot\System32\curl.exe" -s -o NUL -m 10 -w "%{http_code}" https://www.rust-lang.org/ 2>$null }
+          # through the Windows resolver (NRPT applies), never from the cache
+          function Ask($n) {
+            Clear-DnsClientCache
+            try { return (([System.Net.Dns]::GetHostAddresses($n) | ForEach-Object { $_.ToString() }) -join ",") } catch { return "none" }
+          }
+          function State { (Rpc "threat.status" @{}).result }
+          function WaitOn($secs) {
+            for ($i = 0; $i -lt $secs; $i += 3) {
+              $s = State
+              if ($s.names.state -eq "on") { return $s }
+              Start-Sleep -Seconds 3
+            }
+            return $s
+          }
+
+          Log ("before rules_key=" + (Test-Path $local) + " https=" + (Https))
+          & $prod install --test-signer "StoryFirewall Test" 2>&1 | Tee-Object -FilePath run.out -Append
+          & $prod start 2>&1 | Tee-Object -FilePath run.out -Append
+          Start-Sleep -Seconds 8
+          Log ("a31: installed rule=" + (Test-Path $ours))
+
+          $r = Rpc "threat.set" @{ request_id = (Rid); on = $true; names = $true }
+          if (-not $r.result) { Log "a31: set failed" }
+          $s = WaitOn 60
+          Log ("a31: names state=" + $s.names.state + " error=" + $s.names.error)
+          # wait for the lists
+          for ($i = 0; $i -lt 60; $i++) {
+            $s = State
+            $f = @($s.feeds | Where-Object { $_.enabled -and $_.last_ok })
+            $c = $s.feeds | Where-Object { $_.id -eq "cert_pl" }
+            $p = $s.feeds | Where-Object { $_.id -eq "cins" }
+            if ($c.names -gt 0 -and $p.entries -gt 0 -and $f.Count -ge 9) { break }
+            Start-Sleep -Seconds 4
+          }
+          foreach ($x in $s.feeds) { Log ("feed " + $x.id + " entries=" + $x.entries + " names=" + $x.names + " err=" + $x.last_err) }
+          Log ("a31: feeds ok=" + $f.Count + " filters=" + $s.filters)
+          Log ("a31: rule servers=" + (Get-ItemProperty $ours -ErrorAction SilentlyContinue).GenericDNSServers)
+
+          # two listed names that no other rule touches
+          $all = (Invoke-WebRequest -UseBasicParsing "https://hole.cert.pl/domains/v2/domains.txt").Content -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^[a-z0-9-]+\.[a-z]+$' }
+          $bad = $all | Get-Random -Count 12 | Where-Object { (Ask $_) -match '^(0\.0\.0\.0|::)' } | Select-Object -First 2
+          Log ("a31: blocked names=" + @($bad).Count)
+          $b1 = @($bad)[0]; $b2 = @($bad)[1]
+          Log ("a31: during good=" + (Ask "github.com") + " https=" + (Https))
+          $leak = 0
+          1..30 | ForEach-Object { if ((Ask $b1) -notmatch '^(0\.0\.0\.0|::)') { $leak++ } }
+          Log ("a31: leaks plain=" + $leak)
+
+          # original DNS does not answer the gate for a while: listed names must not leak, other names must still work
+          New-NetFirewallRule -Name a31u -DisplayName a31u -Direction Outbound -Program $prod -Protocol UDP -RemotePort 53 -Action Block | Out-Null
+          New-NetFirewallRule -Name a31t -DisplayName a31t -Direction Outbound -Program $prod -Protocol TCP -RemotePort 53 -Action Block | Out-Null
+          $okn = 0; $leak = 0
+          foreach ($n in "github.com", "www.python.org", "www.debian.org", "www.kernel.org", "www.mozilla.org", "crates.io") {
+            if ((Ask $n) -ne "none") { $okn++ }
+            if ((Ask $b1) -notmatch '^(0\.0\.0\.0|::)') { $leak++ }
+          }
+          Log ("a31: slow dns good=" + $okn + "/6 leaks=" + $leak)
+          Remove-NetFirewallRule -Name a31u, a31t
+          Start-Sleep -Seconds 35
+          Log ("a31: recovered good=" + (Ask "github.com") + " listed=" + (Ask $b1))
+
+          # release one name only
+          $r = Rpc "threat.release" @{ request_id = (Rid); kind = "domain"; value = $b1 }
+          Start-Sleep -Seconds 1
+          Log ("a31: released still_blocked=" + ((Ask $b1) -match '^(0\.0\.0\.0|::)') + " other_blocked=" + ((Ask $b2) -match '^(0\.0\.0\.0|::)'))
+
+          # one listed address: one attempt, must be refused here
+          $ip = ((Invoke-WebRequest -UseBasicParsing "https://cinsscore.com/list/ci-badguys.txt").Content -split "`n" | Select-Object -First 1).Trim()
+          $c = [System.Net.Sockets.TcpClient]::new()
+          try { $t = $c.ConnectAsync($ip, 443); $done = $t.Wait(4000); $con = $c.Connected } catch { $con = $false }
+          $c.Dispose()
+          Start-Sleep -Seconds 20
+          $q = (Rpc "threat.status" @{ q = $ip }).result
+          Log ("a31: ip connected=" + $con + " recorded=" + (@($q.items | Where-Object { $_.value -eq $ip -and $_.n -gt 0 }).Count))
+          $q = (Rpc "threat.status" @{ q = $b2 }).result
+          Log ("a31: domain recorded=" + (@($q.items | Where-Object { $_.value -eq $b2 -and $_.n -gt 0 }).Count))
+
+          # another program can still add its own (persistent) rule next to ours
+          try { Add-DnsClientNrptRule -Namespace ".a31.test" -NameServers "192.0.2.1" -ErrorAction Stop; $add = "ok" } catch { $add = $_.Exception.Message }
+          Log ("a31: other rule=" + $add)
+          Get-DnsClientNrptRule | Where-Object { $_.Namespace -contains ".a31.test" } | Remove-DnsClientNrptRule -Force -ErrorAction SilentlyContinue
+
+          # killed: the internet goes on at once, then the service comes back and blocks again
+          $p = Get-CimInstance Win32_Service -Filter "Name='StoryFirewall'"
+          Stop-Process -Id $p.ProcessId -Force
+          Start-Sleep -Milliseconds 500
+          $g = Ask "www.python.org"
+          Log ("a31: killed good=" + ($g -ne "none") + " https=" + (Https))
+          Start-Sleep -Seconds 10
+          $s = WaitOn 90
+          Start-Sleep -Seconds 2
+          Log ("a31: restarted state=" + $s.names.state + " listed=" + (Ask $b2) + " filters=" + $s.filters)
+
+          # quick off and on
+          Rpc "threat.set" @{ request_id = (Rid); names = $false } | Out-Null
+          Rpc "threat.set" @{ request_id = (Rid); names = $true } | Out-Null
+          $s = WaitOn 30
+          Log ("a31: quick state=" + $s.names.state)
+          Rpc "threat.set" @{ request_id = (Rid); names = $false } | Out-Null
+          Start-Sleep -Seconds 2
+          Log ("a31: off rule=" + (Test-Path $ours) + " state=" + (State).names.state + " good=" + ((Ask "github.com") -ne "none"))
+
+          # facts we could not find in the documentation (logged only, no assertion)
+          Add-DnsClientDohServerAddress -ServerAddress "192.0.2.53" -DohTemplate "https://a31.test/dns-query" -AllowFallbackToUdp $false -AutoUpgrade $true -ErrorAction SilentlyContinue | Out-Null
+          $k = Get-Item "HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters\DohWellKnownServers\192.0.2.53" -ErrorAction SilentlyContinue
+          if ($k) { foreach ($v in $k.GetValueNames()) { Log ("fact: autoupgrade " + $v + " (" + $k.GetValueKind($v) + ")=" + $k.GetValue($v)) } }
+          Remove-DnsClientDohServerAddress -ServerAddress "192.0.2.53" -ErrorAction SilentlyContinue
+
+          # uninstall while on
+          Rpc "threat.set" @{ request_id = (Rid); names = $true } | Out-Null
+          WaitOn 30 | Out-Null
+          Log "--- product service.log (tail) ---"
+          Get-Content 'C:\ProgramData\StoryFirewall\service.log' -Tail 60 -ErrorAction SilentlyContinue | Tee-Object -FilePath run.out -Append
+          & $prod uninstall 2>&1 | Tee-Object -FilePath run.out -Append
+          $xml = Join-Path $env:RUNNER_TEMP "filters.xml"
+          & netsh wfp show filters file="$xml" | Out-Null
+          $left = ([regex]::Matches((Get-Content $xml -Raw), '(?i)<subLayerKey>\{5f1a2b3c-4d5e-4f60-8172-839405a6b7cc\}')).Count
+          Log ("a31: removed rule=" + (Test-Path $ours) + " filters=" + $left + " good=" + ((Ask "github.com") -ne "none") + " https=" + (Https))
+
+      - name: Assert expected outcomes
+        if: always()
+        shell: pwsh
+        run: |
+          $log = Get-Content run.out -Raw -ErrorAction SilentlyContinue
+          $expect = @(
+            'a31: installed rule=False'
+            'a31: names state=on error=\s'
+            'a31: feeds ok=(9|1\d) filters=[1-9]\d*'
+            'a31: rule servers=127\.77\.53\.1;.+'
+            'a31: blocked names=2'
+            'a31: during good=\d+\..* https=[1-5]\d\d'
+            'a31: leaks plain=0'
+            'a31: slow dns good=[1-6]/6 leaks=0'
+            'a31: recovered good=\d+\..* listed=(0\.0\.0\.0|::)'
+            'a31: released still_blocked=False other_blocked=True'
+            'a31: ip connected=False recorded=1'
+            'a31: domain recorded=1'
+            'a31: other rule=ok'
+            'a31: killed good=True https=[1-5]\d\d'
+            'a31: restarted state=on listed=(0\.0\.0\.0|::)'
+            'a31: quick state=on'
+            'a31: off rule=False state=off good=True'
+            'a31: removed rule=False filters=0 good=True https=[1-5]\d\d'
+          )
+          $fail = 0
+          foreach ($e in $expect) {
+            if ($log -match $e) { "PASS $e" } else { "FAIL $e"; $fail++ }
+          }
+          if ($fail -gt 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a31-logs
+          path: |
+            run.out
+            rpc.log
+            build.log
+            test.log

@@ -68,7 +68,9 @@ pub struct Ctx {
     /// ETW QPC 원시 시각 → 벽시계 변환 (qpc.rs, 23차 Q2)
     pub clock: Mutex<crate::qpc::QpcClock>,
     /// NT 경로 → Win32 경로 치환표 ("\Device\HarddiskVolume3" → "C:")
-    pub volumes: Vec<(String, String)>,
+    pub volumes: std::sync::RwLock<Vec<(String, String)>>,
+    /// 치환표를 마지막으로 다시 읽은 때
+    volumes_at: Mutex<std::time::Instant>,
     /// DNS 3020 에 ClientPID 가 없어 버린 수 (Windows 2022 빌드)
     pub skipped_no_client_pid: AtomicU64,
     /// Kernel-File 11 NameDelete: FileKey → (시각, 옛 경로). 2초 창 안에서만 RenamePath 와 짝짓는다
@@ -112,7 +114,8 @@ impl Ctx {
             recent_udp: Mutex::new(HashMap::new()),
             files: Mutex::new(FileRing::new(600 * 10_000_000)), // 10분
             clock: Mutex::new(crate::qpc::QpcClock::new(qpc_freq())),
-            volumes,
+            volumes: std::sync::RwLock::new(volumes),
+            volumes_at: Mutex::new(std::time::Instant::now()),
             skipped_no_client_pid: AtomicU64::new(0),
             deleted_names: Mutex::new(HashMap::new()),
             rename_methods: Mutex::new(HashMap::new()),
@@ -207,7 +210,23 @@ impl Ctx {
 
     /// NT 경로를 Win32 경로로. 모르는 볼륨이면 그대로.
     pub fn win32_path(&self, nt: &str) -> String {
-        crate::paths::to_win32(&self.volumes, nt)
+        let p = crate::paths::to_win32(&self.volumes.read().unwrap(), nt);
+        // 수집을 시작한 뒤 꽂은 USB 등: 표에 없는 볼륨이면 표를 다시 읽는다(없는 볼륨이 이어져도 5초에 한 번)
+        if !p
+            .get(..22)
+            .is_some_and(|h| h.eq_ignore_ascii_case("\\Device\\HarddiskVolume"))
+        {
+            return p;
+        }
+        {
+            let mut at = self.volumes_at.lock().unwrap();
+            if at.elapsed() < std::time::Duration::from_secs(5) {
+                return p;
+            }
+            *at = std::time::Instant::now();
+        }
+        *self.volumes.write().unwrap() = crate::paths::volume_table();
+        crate::paths::to_win32(&self.volumes.read().unwrap(), nt)
     }
 }
 

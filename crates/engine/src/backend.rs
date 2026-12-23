@@ -18,6 +18,13 @@ pub trait WfpBackend {
     fn list_keys(&mut self) -> std::result::Result<Vec<(u64, String)>, String> {
         Ok(vec![])
     }
+    /// 우리 필터의 (ID, 이름표 `BlockSpec::label`). 키를 못 적은 기록을 짝지을 때만 부른다. 모르면 빈 목록
+    fn list_labels(&mut self) -> std::result::Result<Vec<(u64, String)>, String> {
+        Ok(vec![])
+    }
+    /// 차단 목록 구역(전용 Sublayer)에 실제로 걸려 있는 필터의 (ID, 명세 이름). 기록에 없는 것까지 찾아 지우는 데 쓴다.
+    /// WFP 를 못 쓰면 반드시 오류 — 빈 목록으로 답하면 "다 지웠다"고 잘못 말하게 된다
+    fn list_threat(&mut self) -> std::result::Result<Vec<(u64, String)>, String>;
 }
 
 /// 그래프 조회 (excluded_system 주소 차단·드라이런)
@@ -30,6 +37,8 @@ pub trait GraphQuery {
 #[derive(Default)]
 pub struct FakeWfp {
     pub next_id: u64,
+    /// 지금까지 만든 키 수. 번호는 다시 쓰여도 키(GUID)는 겹치지 않는다
+    pub made: u64,
     pub filters: std::collections::BTreeMap<u64, BlockSpec>,
     /// 이 번째(1부터) replace 호출을 실패시킨다 (엔진이 백엔드를 빌려 쥐기 전에 설정)
     pub fail_on_call: Option<usize>,
@@ -103,8 +112,8 @@ impl WfpBackend for FakeWfp {
                     self.bound.insert(self.next_id, l);
                 }
                 self.filters.insert(self.next_id, f);
-                self.keys
-                    .insert(self.next_id, format!("key-{}", self.next_id));
+                self.made += 1;
+                self.keys.insert(self.next_id, format!("key-{}", self.made));
                 ids.push(self.next_id);
             }
         }
@@ -119,6 +128,17 @@ impl WfpBackend for FakeWfp {
             .filters
             .keys()
             .filter_map(|id| self.keys.get(id).map(|k| (*id, k.clone())))
+            .collect())
+    }
+    fn list_labels(&mut self) -> std::result::Result<Vec<(u64, String)>, String> {
+        Ok(self.filters.iter().map(|(i, s)| (*i, s.label())).collect())
+    }
+    fn list_threat(&mut self) -> std::result::Result<Vec<(u64, String)>, String> {
+        Ok(self
+            .filters
+            .iter()
+            .filter(|(_, s)| s.threat)
+            .map(|(id, s)| (*id, s.name.clone()))
             .collect())
     }
 }

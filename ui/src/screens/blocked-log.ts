@@ -8,7 +8,7 @@ import { state } from "../state";
 import { failBox, loadingBox } from "../list-state";
 import { copyButton } from "./dash-viz";
 
-export type RuleKind = "ours" | "ours_unknown" | "windows_firewall" | "windows_service_hardening" | "windows_app_isolation" | "windows_other" | "system" | "other" | "unknown";
+export type RuleKind = "ours" | "threat" | "ours_unknown" | "windows_firewall" | "windows_service_hardening" | "windows_app_isolation" | "windows_other" | "system" | "other" | "unknown";
 
 export interface BlockedItem {
   ts: number;
@@ -48,6 +48,7 @@ export interface RuleSum {
 
 export const KIND_LABEL: Record<RuleKind, string> = {
   ours: "Story Firewall 정책",
+  threat: "차단 목록",
   ours_unknown: "우리 목록에 없는 필터",
   windows_firewall: "Windows 방화벽 규칙",
   windows_service_hardening: "Windows 서비스 강화",
@@ -70,6 +71,11 @@ export function targetText(b: Pick<BlockedItem, "dir" | "remote" | "rport" | "lp
   return `${addr || "(주소 없음)"}${b.rport ? `:${b.rport}` : ""}`;
 }
 
+/// 서명 없는 프로그램을 막은 필터면 그 실행 파일 경로(필터 이름에 적혀 있다 — policy::spec::THREAT_APP_NAME)
+export function blockedApp(r: BlockedItem["rule"]): string | undefined {
+  return /차단 목록 · 서명 없는 프로그램: (.+)$/.exec(r.name ?? "")?.[1];
+}
+
 /// 막은 규칙 한 줄(무엇이) + 고치는 곳(어디서). 외부 문자열은 위생 처리한 글자로만
 export function ruleText(r: BlockedItem["rule"], filterId: number): { what: string; fix: string } {
   const nm = sanitize(r.policy_name || r.name || "", 120).text;
@@ -77,6 +83,9 @@ export function ruleText(r: BlockedItem["rule"], filterId: number): { what: stri
   switch (r.kind) {
     case "ours":
       return { what: `Story Firewall 정책${q}${r.gone && !r.policy_id ? " (지금은 해제됨)" : ""}`, fix: "정책 화면에서 이 정책을 보고 해제하거나 고칠 수 있습니다." };
+    case "threat":
+      if (blockedApp(r)) return { what: "서명 없는 프로그램의 인터넷 접속", fix: "'막힌 것 풀기' 탭에서 이 프로그램 하나만 풀 수 있습니다." };
+      return { what: "차단 목록에 오른 주소", fix: "'막힌 것 풀기' 탭에서 이 주소 하나만 풀 수 있습니다." };
     case "ours_unknown":
       // 46차 Q2·Q3: 우리 공급자 키를 달았지만 받은 때 우리 정책 필터 목록에 없던 필터 — 단정하지 않는다
       return { what: `Story Firewall 공급자 키를 단 필터${q} — 지금 우리 정책 목록에 없음`, fix: "해제한 정책의 옛 기록이거나, 다른 프로그램이 우리 공급자 키를 단 필터일 수 있습니다. 정책 화면에 없는 이름이면 진단 정보를 남겨 주세요." };
@@ -307,9 +316,10 @@ export function blockedLog(initial: BlockedScope = {}): { root: HTMLElement; sto
       const cell = el("td", "c-rule");
       cell.append(el("div", `rule-what k-${b.rule.kind}`, rt.what), el("div", "muted small", rt.fix));
       const acts = el("div", "rule-acts");
+      if (b.rule.kind === "threat") acts.append(button("막힌 것 풀기 ›", () => state.go("connections", { tab: "threat", ip: blockedApp(b.rule) ?? b.remote }), "btn small"));
       if (b.rule.kind === "ours") acts.append(button("정책 보기 ›", () => state.go("policy", b.rule.policy_id ? { focus: b.rule.policy_id } : {}), "btn small"));
       const rn = sanitize(b.rule.name || "", 200).text;
-      if (rn && b.rule.kind !== "ours") acts.append(el("span", "muted small", "규칙 이름 복사 "), copyButton(rn));
+      if (rn && b.rule.kind !== "ours" && b.rule.kind !== "threat") acts.append(el("span", "muted small", "규칙 이름 복사 "), copyButton(rn));
       if (acts.childNodes.length) cell.append(acts);
       tr.append(cell);
       body.append(tr);

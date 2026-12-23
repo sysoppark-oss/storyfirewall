@@ -42,6 +42,102 @@ impl Resolver for R {
 }
 struct P;
 impl Parts for P {
+    /// 시연: 켜진 차단 목록과 막힌 것 몇 개(문서용 주소)
+    fn threat_db(&self) -> Option<std::path::PathBuf> {
+        use threat::store::{Fetched, HitKey, HitLog};
+        let p = std::env::temp_dir().join(format!("svc-dev-threat-{}.db", std::process::id()));
+        for s in ["", "-wal", "-shm"] {
+            let _ = std::fs::remove_file(format!("{}{s}", p.display()));
+        }
+        let now = SysClock.wall();
+        let ips = [
+            "45.155.205.233",
+            "185.220.101.34",
+            "91.240.118.172",
+            "194.26.135.89",
+            "5.188.206.18",
+            "2a06:98c0::13",
+        ];
+        let mut b = threat::Book::open(rusqlite::Connection::open(&p).ok()?).ok()?;
+        b.set_on(true).ok()?;
+        let body = |s: String| Fetched::Body {
+            bytes: s.into_bytes(),
+            etag: None,
+        };
+        b.accept("cins", body(ips[..4].join("\n")), now - 7200)
+            .ok()?;
+        b.accept("ipsum3", body(ips[2..].join("\n")), now - 90_000)
+            .ok()?;
+        b.accept("ipsum3", Fetched::Failed("시간 초과".into()), now - 600)
+            .ok()?;
+        b.accept(
+            "cert_pl",
+            body("bank-login.example\nparcel-check.example\nfree-gift.example\n".into()),
+            now - 3600,
+        )
+        .ok()?;
+        b.set_names_on(true).ok()?;
+        let app = |n: &str| format!("\\device\\harddiskvolume3\\{n}");
+        let tools = [
+            (
+                r"C:\Program Files\Git\mingw64\libexec\git-core\git-remote-https.exe",
+                true,
+            ),
+            (r"C:\Users\me\Downloads\setup_free.exe", true),
+            (r"C:\Users\me\.cargo\bin\cargo.exe", true),
+            (r"D:\work\demo\target\debug\demo.exe", false),
+        ];
+        b.seed_apps(
+            &tools
+                .iter()
+                .enumerate()
+                .map(|(i, (p, net))| threat::store::App {
+                    key: p.to_lowercase(),
+                    path: p.to_string(),
+                    status: "nosignature".into(),
+                    last: now - 500 * i as i64,
+                    net: *net,
+                })
+                .collect::<Vec<_>>(),
+        )
+        .ok()?;
+        let mut rows: std::collections::HashMap<_, _> = ips
+            .iter()
+            .enumerate()
+            .map(|(i, ip)| {
+                let i = i as i64;
+                (
+                    HitKey {
+                        kind: "ip",
+                        value: ip.to_string(),
+                        app: app([
+                            "users\\me\\downloads\\setup_free.exe",
+                            "program files\\chrome\\chrome.exe",
+                        ][i as usize % 2]),
+                        dir: if i == 4 { "in" } else { "out" },
+                    },
+                    (3 * i + 1, now - 4000 - 60 * i, now - 300 * i - 20, 443u16),
+                )
+            })
+            .collect();
+        for (i, n) in ["bank-login.example", "parcel-check.example"]
+            .iter()
+            .enumerate()
+        {
+            let k = HitKey {
+                kind: "domain",
+                value: n.to_string(),
+                app: String::new(),
+                dir: "out",
+            };
+            rows.insert(k, (4, now - 900, now - 100 - 60 * i as i64, 53));
+        }
+        HitLog::open(rusqlite::Connection::open(&p).ok()?)
+            .ok()?
+            .add(&rows)
+            .ok()?;
+        Some(p)
+    }
     fn build(
         self: Box<Self>,
     ) -> (
@@ -110,6 +206,14 @@ fn main() {
         i += 1;
     }
     let rt = Runtime::start_with(Box::new(P), "0.1.0-dev", Some(Box::new(svc::dev::DevHost)));
+    // 시연: 실제 DNS 설정은 건드리지 않고 켜진 것처럼만 보인다
+    let names = rt.names.clone();
+    std::thread::spawn(move || loop {
+        if names.want() {
+            names.set_state(svc::dns_gate::State::On);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    });
     if demo {
         // SF_GEO_DIR 이 있으면 실제 DB-IP 파일 위에 시연값(설정 화면 기준일 캡처용)
         let base = std::env::var("SF_GEO_DIR")

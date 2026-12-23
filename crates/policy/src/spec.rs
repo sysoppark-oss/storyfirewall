@@ -84,6 +84,9 @@ pub struct BlockSpec {
     /// 전용 Sublayer 라 이 안의 허용(예외)은 다른 Sublayer 의 차단(끊기 등)을 뚫지 못한다.
     #[serde(default, skip_serializing_if = "is_false")]
     pub emergency: bool,
+    /// 차단 목록(피드)에서 온 필터: 전용 Sublayer. 정책 기록(policies)에 속하지 않고 목록이 바뀔 때마다 묶음으로 갈아 끼운다
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub threat: bool,
     /// 이 Windows 서비스(이름)의 서비스 SID 로만 맞는다(FWPM_CONDITION_ALE_USER_ID, Windows 방화벽 서비스 규칙과 같은 꼴).
     /// svchost.exe 처럼 여러 서비스가 같이 쓰는 프로세스에서 한 서비스로 좁힐 때. 서비스 SID 유형이 None 이면 맞지 않으므로
     /// 호출자가 유형을 확인한 뒤에만 넣는다(긴급 차단 예외: Dnscache·Dhcp)
@@ -114,6 +117,21 @@ pub const BLOCK_RANGE_ID: u8 = 14;
 pub const PERMIT_DEFAULT_WEIGHT: u64 = 0xF000_0000_0000_0000;
 pub const ACL_WEIGHT_TOP: u64 = 0x8000_0000_0000_0000;
 
+/// 차단 목록 필터 이름의 머리. 차단 기록이 "차단 목록이 막음"을 가리는 데 쓴다(우리 필터 목록에 있을 때만)
+pub const THREAT_NAME: &str = "차단 목록";
+/// WFP 에 넣는 차단 목록 필터 이름의 머리(그 뒤가 명세 이름). 정책 필터는 "StoryFirewall block: " 이라 섞이지 않는다
+pub const THREAT_PREFIX: &str = "StoryFirewall threat: ";
+/// 서명 없는 프로그램을 막는 필터 이름의 머리. 뒤에 실행 파일 경로가 그대로 온다(차단 기록이 어느 프로그램인지 가린다)
+pub const THREAT_APP_NAME: &str = "차단 목록 · 서명 없는 프로그램: ";
+
+pub fn label_of(name: &str, out: bool, v4: bool) -> String {
+    format!(
+        "{}{}|{name}",
+        if out { "out" } else { "in" },
+        if v4 { 4 } else { 6 }
+    )
+}
+
 fn default_action() -> Action {
     Action::Block
 }
@@ -136,6 +154,7 @@ impl BlockSpec {
             weight: None,
             ip_family: None,
             emergency: false,
+            threat: false,
             service: None,
         }
     }
@@ -190,6 +209,15 @@ impl BlockSpec {
             }
         }
         out
+    }
+
+    /// 필터를 알아보는 이름표: 이름·방향·주소 체계(나눈 명세 기준). 키를 못 적은 기록을 실제 필터와 짝지을 때 쓴다
+    pub fn label(&self) -> String {
+        label_of(
+            &self.name,
+            self.direction == Direction::Out,
+            self.wants_v4(),
+        )
     }
 
     /// 이 명세가 만들 WFP 필터 수 (0~2)

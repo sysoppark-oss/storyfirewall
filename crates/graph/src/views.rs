@@ -89,6 +89,25 @@ pub struct ConnRow {
 }
 
 /// `since_ts` 이후 접속, 마지막 접속이 늦은 순. `limit` 상한.
+/// 실행된 적 있고 서명이 없거나 신뢰되지 않은 실행 파일: (경로, 서명 상태, 마지막 시각, 접속 기록 있음). 최근 것부터
+pub fn unsigned_programs(store: &Store, limit: usize) -> Result<Vec<(String, String, i64, bool)>> {
+    let mut st = store.conn().prepare(
+        "WITH f AS MATERIALIZED (
+           SELECT id, key, last_ts, json_extract(attrs_json, '$.sig_status') s FROM nodes
+           WHERE kind = 'file' AND attrs_json LIKE '%\"sig_status\":%')
+         SELECT key, s, COALESCE(last_ts, 0), EXISTS(
+             SELECT 1 FROM edges x JOIN edges c ON c.src = x.dst AND c.rel = 'connected'
+             WHERE x.src = f.id AND x.rel = 'executed_as')
+         FROM f WHERE s = 'nosignature' OR s LIKE 'untrusted%' ORDER BY 3 DESC LIMIT ?1",
+    )?;
+    let v = st
+        .query_map([limit as i64], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
+        })?
+        .collect::<std::result::Result<_, _>>()?;
+    Ok(v)
+}
+
 pub fn connections(store: &Store, since_ts: i64, limit: usize) -> Result<Vec<ConnRow>> {
     connections_between(store, since_ts, i64::MAX, limit)
 }

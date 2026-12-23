@@ -254,10 +254,10 @@ pub fn norm_dir(d: String) -> String {
 
 /// 우리 제품 구성요소 파일인가(설치 폴더 바로 아래·하위). 서명 판단은 부르는 쪽이 따로 한다
 pub fn is_self_file(file: &Node) -> bool {
-    let Some(dirs) = SELF_DIRS.get() else {
-        return false;
-    };
-    under_dirs(&file.key, dirs)
+    is_self_path(&file.key)
+}
+pub fn is_self_path(path: &str) -> bool {
+    SELF_DIRS.get().is_some_and(|dirs| under_dirs(path, dirs))
 }
 
 /// 경로가 `dirs`(정규화된 설치 폴더) 아래인가. **안전한 쪽으로 실패**한다(24차 Q2):

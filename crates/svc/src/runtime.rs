@@ -143,6 +143,15 @@ pub enum Command {
     },
     /// 10판 5-9 (3): Defender 운영 로그에서 읽은 CFA 기록(읽기 스레드가 보낸다). 책갈피로 새 것만 서비스 사건이 된다
     DefenderEvents(Vec<crate::defender::DefEvent>),
+    /// 차단 목록 받기 스레드: 지금 받을 목록을 묻는다(꺼져 있으면 빈 목록)
+    ThreatDue(Sender<Vec<crate::threat::Job>>),
+    /// 차단 목록 받기 결과
+    ThreatFetched {
+        id: &'static str,
+        got: ::threat::store::Fetched,
+        /// 키를 쓰는 목록이면 받기 시작할 때의 키 번호
+        key_seq: Option<u64>,
+    },
     Shutdown,
 }
 
@@ -254,6 +263,39 @@ pub struct World<'a> {
     /// 30번에 한 번·보관 정리 뒤·기준선 학습 뒤·"정상" 피드백 뒤·오류 뒤에는 전체를 다시 읽는다.
     /// SF_JUDGE_INCREMENTAL=0 이면 매번 전체(현장에서 되돌리기용)
     pub judge_inc: judge::Incremental,
+    /// 차단 목록(피드)과 푼 항목
+    pub threat: ::threat::Book,
+    /// 저장 파일을 못 열었으면 까닭 — 필터를 건드리지 않고 화면에 알린다
+    pub threat_broken: Option<String>,
+    /// 걸린 차단 목록 필터를 다시 견줄 때(엔진 벽시각)
+    pub threat_check_at: i64,
+    /// 마지막 필터 적용이 실패했으면 까닭
+    pub threat_err: Option<String>,
+    pub threat_path: Option<std::path::PathBuf>,
+    /// 목록을 받는 데 쓰는 개인 키
+    pub threat_keys: crate::threat_key::Keys,
+    pub names: std::sync::Arc<crate::dns_gate::Gate>,
+    /// 실제로 걸린 필터가 막는 주소([나감, 들어옴])와, 실제로 걸려 있는 주소 필터 수(WFP 에서 셈, 프로그램 몫은 뺌)
+    pub threat_applied: [::threat::IpSet; 2],
+    /// 걸려 있는데 내용을 모르는 주소 필터가 있다
+    pub threat_unknown: bool,
+    /// 막던 주소를 몰라 주소 필터를 그대로 두고 목록을 기다리는 중이면 그 까닭
+    pub threat_hold: Option<String>,
+    pub threat_live: usize,
+    /// 정책 DB 에 적어 둔 사본의 지문(같으면 다시 쓰지 않는다)
+    pub threat_saved: [Vec<u8>; 2],
+    /// 지금 막는 서명 없는 프로그램(비교용 경로), 막지 못한 까닭, 상한을 넘어 막지 못한 것
+    pub threat_apps: std::collections::HashSet<String>,
+    pub threat_app_err: Option<String>,
+    pub threat_app_over: std::collections::HashSet<String>,
+    /// 네트워크 폴더 등 드라이브 경로가 아니라서 막지 못한 서명 없는 프로그램(이번 실행 동안 본 것)
+    pub threat_app_elsewhere: std::collections::HashSet<String>,
+    /// 파일이 지워진 프로그램(꺼져 있을 때의 미리보기 수에서 뺀다)
+    pub threat_app_gone: std::collections::HashSet<String>,
+    /// 필터 이름 → 내용. WFP 에서 읽은 이름으로 막는 주소를 안다
+    pub threat_known: std::collections::HashMap<String, policy::spec::BlockSpec>,
+    /// 상태 사본(정책 DB)을 못 적었으면 까닭
+    pub threat_unsaved: Option<String>,
 }
 
 pub struct Runtime {
@@ -265,6 +307,8 @@ pub struct Runtime {
     pub blocked_recent: crate::blocked::Recent,
     /// 50차 1단계: 연결 스레드가 읽기 작업자에게 조회를 직접 넘기는 문(handler::serve_direct 에 준다)
     pub reads: crate::reads::Gate,
+    /// 도메인 차단: 엔진이 목록과 켜짐을 넣고, 서비스의 DNS 스레드가 본다
+    pub names: std::sync::Arc<crate::dns_gate::Gate>,
 }
 
 pub use crate::host::{Host, NoHost};
@@ -282,6 +326,10 @@ pub trait Parts: Send + 'static {
         Store,
         Vec<String>,
     );
+    /// 차단 목록 DB 파일. None 이면 메모리(시험)
+    fn threat_db(&self) -> Option<std::path::PathBuf> {
+        None
+    }
 }
 
 impl Runtime {
@@ -303,6 +351,8 @@ impl Runtime {
         let host: Box<dyn Host> = host.unwrap_or_else(|| Box::new(NoHost));
         let gate = crate::reads::Gate::default();
         let gate_thread = gate.clone();
+        let names = std::sync::Arc::new(crate::dns_gate::Gate::default());
+        let names_thread = names.clone();
         let (tx, rx) = mpsc::channel::<Command>();
         let ver = server_version.to_string();
         if let Ok(mut g) = SERVER_VERSION.write() {
@@ -311,9 +361,10 @@ impl Runtime {
         let handle = std::thread::Builder::new()
             .name("engine".into())
             .spawn(move || {
+                let threat_db = parts.threat_db();
                 let (mut backend, graph_q, clock, resolver, conn, graph, protected) = parts.build();
                 let protected_refs: Vec<&str> = protected.iter().map(|s| s.as_str()).collect();
-                let engine = Engine::new(
+                let mut engine = Engine::new(
                     conn,
                     backend.as_mut(),
                     graph_q.as_ref(),
@@ -340,6 +391,10 @@ impl Runtime {
                     .flatten()
                     .and_then(|s| serde_json::from_str(&s).ok())
                     .unwrap_or_default();
+                let threat_keys =
+                    crate::threat_key::Keys::open(threat_db.as_deref().and_then(|p| p.parent()));
+                let (threat, threat_broken) =
+                    crate::threat::open(threat_db.as_deref(), &mut engine, &threat_keys);
                 let mut world = World {
                     engine,
                     graph,
@@ -413,6 +468,25 @@ impl Runtime {
                     if_seen: None,
                     our_filters: our_filters_thread.clone(),
                     blocked_recent: blocked_recent_thread.clone(),
+                    threat,
+                    threat_broken,
+                    threat_check_at: 0,
+                    threat_err: None,
+                    threat_keys,
+                    names: names_thread,
+                    threat_path: threat_db,
+                    threat_applied: Default::default(),
+                    threat_unknown: false,
+                    threat_hold: None,
+                    threat_live: 0,
+                    threat_saved: Default::default(),
+                    threat_apps: Default::default(),
+                    threat_app_err: None,
+                    threat_app_over: Default::default(),
+                    threat_app_gone: Default::default(),
+                    threat_known: Default::default(),
+                    threat_app_elsewhere: Default::default(),
+                    threat_unsaved: None,
                 };
                 crate::first_run::ensure_table(&world.graph);
                 crate::triage::ensure_table(&world.graph);
@@ -425,11 +499,15 @@ impl Runtime {
                     }
                 }
                 // 재시작 대조: 누락 재등록·고아 제거·미확인 롤백
-                let _ = world.engine.reconcile();
+                if let Err(e) = world.engine.reconcile() {
+                    eprintln!("engine: 시작 대조가 끝나지 못했습니다: {e}");
+                }
+                let _ = crate::threat::sync(&mut world);
                 run_loop(&mut world, rx, clock.as_ref());
             })
             .expect("spawn engine thread");
         Runtime {
+            names,
             tx,
             handle: Some(handle),
             our_filters,
@@ -522,7 +600,10 @@ fn run_loop(world: &mut World, rx: Receiver<Command>, clock: &dyn Clock) {
         ENGINE_BUSY_SINCE.store(mono_ms(), std::sync::atomic::Ordering::SeqCst);
         let _idle = BusyGuard;
         match cmd {
-            Command::Shutdown => return,
+            Command::Shutdown => {
+                crate::threat::close(world);
+                return;
+            }
             Command::RecordEvent {
                 kind,
                 severity,
@@ -543,6 +624,15 @@ fn run_loop(world: &mut World, rx: Receiver<Command>, clock: &dyn Clock) {
                 flush_events(world);
             }
             Command::DefenderEvents(evs) => defender_events(world, evs),
+            Command::ThreatDue(reply) => {
+                let jobs = crate::threat::due(world);
+                let _ = reply.send(jobs);
+                flush_events(world);
+            }
+            Command::ThreatFetched { id, got, key_seq } => {
+                crate::threat::fetched(world, id, got, key_seq);
+                flush_events(world);
+            }
             Command::Tick => {
                 // 35차 Q2: 변경 장부가 이은 예약 작업·서비스 이름(30일)을 그래프 DB 에 보관 — 서비스·PC 재시작 뒤에도 잇게
                 if let Some(rows) = graph::ledger::take_dirty_names() {
@@ -610,6 +700,8 @@ fn run_loop(world: &mut World, rx: Receiver<Command>, clock: &dyn Clock) {
                         process_start(world, *pid, image, &parent_image, *create_time);
                     }
                 }
+                // 서명 확인 결과가 "서명 없음"이면 그 프로그램의 인터넷 접속을 막는다(켠 경우)
+                crate::threat::on_batch(world, &events);
                 // 첫 실행 관찰실: 이 배치의 ProcessStart 를 대기 목록에 넣고, 서명·출신이 온 것을 판단한다
                 crate::first_run::on_batch(world, &events);
                 // 원격 제어 사기 경보: 도구 시작·끝을 받고, 때가 됐으면 송신량을 잰다
@@ -871,6 +963,8 @@ fn cmd_label(c: &Command) -> &'static str {
         Command::Resume => "엔진: 재개",
         Command::TimeChanged => "엔진: 시계 변경",
         Command::DefenderEvents(_) => "엔진: Defender 기록",
+        Command::ThreatDue(_) => "엔진: 차단 목록 확인",
+        Command::ThreatFetched { .. } => "엔진: 차단 목록 바꾸기",
         _ => "엔진: 기타",
     }
 }
@@ -992,9 +1086,16 @@ pub fn should_notify(prev: Option<i64>, level: judge::Level, chapter: i64) -> bo
 }
 
 /// 우리 WFP 필터 id 집합을 차단 집계 스레드와 맞춘다(엔진 장부 기준, 주기 판정마다)
-fn refresh_our_filters(world: &mut World) {
-    if let Ok(rows) = world.engine.store.all_filters() {
-        let set: std::collections::HashSet<u64> = rows.iter().map(|r| r.filter_id).collect();
+pub(crate) fn refresh_our_filters(world: &mut World) {
+    if let (Ok(rows), Ok(th)) = (
+        world.engine.store.all_filters(),
+        world.engine.store.threat_rows(),
+    ) {
+        let set: std::collections::HashSet<u64> = rows
+            .iter()
+            .map(|r| r.filter_id)
+            .chain(th.iter().map(|r| r.0))
+            .collect();
         if let Ok(mut g) = world.our_filters.write() {
             if *g != set {
                 *g = set;

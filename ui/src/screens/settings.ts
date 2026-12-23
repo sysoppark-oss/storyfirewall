@@ -232,6 +232,11 @@ export function settings(args: Record<string, unknown> = {}): HTMLElement {
     geoAge,
     geoSrc,
     el("p", "muted", "국기 그림: flag-icons (MIT, Panayiotis Lipiridis). 국가 이름: i18n-iso-countries (MIT)."),
+    el(
+      "p",
+      "muted",
+      "차단 목록: The Spamhaus Project (DROP), CINS Army, IPsum, HaGeZi (GPL-3.0), abuse.ch (Feodo Tracker, URLhaus), PhishTank, 한국인터넷진흥원(KISA, 공공데이터포털), CERT Polska, Phishing.Database (MIT). 목록마다의 이용 조건은 네트워크 → 막힌 것 풀기 → 차단 목록에 있습니다. 여럿이 나눠 쓰는 사이트 이름: Public Suffix List (MPL-2.0, https://publicsuffix.org).",
+    ),
     adv);
   // 말씀 표시(기획자 확정 2026-11-11, README docs/proposals/word): "정보" 화면의 헌정 문구 + [교회 안내]. 항상 표시, 끄는 설정 없음
   // 검수(2026-11-11): 단추를 본문 바로 아래 왼쪽에, 펼침 표시(▾/▴), aria-controls. 교회 안내는 카드 안 카드 대신 위 구분선만

@@ -89,6 +89,14 @@ pub enum Method {
     LedgerGet,
     /// ACL 정책 관리: 네트워크 인터페이스 목록(별칭·설명·상태·이 PC 주소). 조회(사용자)
     NetInterfaces,
+    /// 차단 목록 자동 차단: 막힌 것·푼 것·목록 상태. 조회(사용자)
+    ThreatStatus,
+    /// 켜기·끄기, 목록 하나 켜기·끄기. 관리자, 승인 도우미
+    ThreatSet,
+    /// 목록을 받는 데 쓰는 개인 키를 넣거나 지운다. 값은 어디에도 돌려주지 않는다
+    ThreatKey,
+    /// 막힌 것 하나 풀기 / 다시 막기. 관리자, 승인 도우미
+    ThreatRelease,
 }
 
 impl Method {
@@ -148,6 +156,10 @@ impl Method {
         ("change.result", Method::ChangeResult),
         ("service.events", Method::ServiceEvents),
         ("collector.health", Method::CollectorHealth),
+        ("threat.status", Method::ThreatStatus),
+        ("threat.set", Method::ThreatSet),
+        ("threat.key", Method::ThreatKey),
+        ("threat.release", Method::ThreatRelease),
     ];
 
     pub fn parse(name: &str) -> Result<Method, RpcError> {
@@ -181,6 +193,9 @@ impl Method {
             | Method::ConnectionsKill
             | Method::RetentionSet
             | Method::SettingsSet
+            | Method::ThreatSet
+            | Method::ThreatKey
+            | Method::ThreatRelease
             | Method::ChangeGet
             | Method::ChangeCommit => Role::Admin,
             _ => Role::User,
@@ -207,6 +222,9 @@ impl Method {
                 | Method::ConnectionsKill
                 | Method::RetentionSet
                 | Method::SettingsSet
+                | Method::ThreatSet
+                | Method::ThreatKey
+                | Method::ThreatRelease
         )
     }
     pub fn is_subscription(self) -> bool {
@@ -376,6 +394,7 @@ pub struct BlockedRecentParams {
 /// blocked.recent 의 kind 로 받는 값(svc::dispatch::rule_kind 와 같은 낱말)
 pub const BLOCKED_KINDS: &[&str] = &[
     "ours",
+    "threat",
     "ours_unknown",
     "windows_firewall",
     "windows_service_hardening",
@@ -734,6 +753,55 @@ pub fn validate_params(
         | Method::TrafficHourly
         | Method::EmergencyStatus
         | Method::ConnectionsOpen => {}
+        Method::ThreatStatus => {
+            let v: ThreatStatusParams = serde_json::from_value(p.clone())
+                .map_err(|e| RpcError::with(ErrorCode::InvalidParams, e.to_string()))?;
+            check((1..=1000).contains(&v.limit), "limit 은 1~1000")?;
+        }
+        Method::ThreatKey => {
+            // 읽기 오류의 글에는 받은 값이 섞일 수 있어 그대로 돌려주지 않는다
+            let v: ThreatKeyParams = serde_json::from_value(p.clone())
+                .map_err(|_| RpcError::with(ErrorCode::InvalidParams, "feed 와 key(글자) 필요"))?;
+            check(v.feed.len() <= 40, "feed 는 40자 이하")?;
+            check(
+                v.key.as_ref().is_none_or(|k| {
+                    (16..=128).contains(&k.len()) && k.bytes().all(|c| c.is_ascii_alphanumeric())
+                }),
+                "키의 모양이 맞지 않습니다(영문자·숫자 16~128자)",
+            )?;
+        }
+        Method::ThreatSet => {
+            let v: ThreatSetParams = serde_json::from_value(p.clone())
+                .map_err(|e| RpcError::with(ErrorCode::InvalidParams, e.to_string()))?;
+            check(
+                v.feed.is_some() == v.enabled.is_some(),
+                "feed 와 enabled 는 함께",
+            )?;
+            check(
+                v.on.is_some() || v.apps.is_some() || v.names.is_some() || v.feed.is_some(),
+                "바꿀 값 필요",
+            )?;
+            check(
+                v.feed.as_ref().is_none_or(|f| f.len() <= 40),
+                "feed 는 40자 이하",
+            )?;
+        }
+        Method::ThreatRelease => {
+            let v: ThreatReleaseParams = serde_json::from_value(p.clone())
+                .map_err(|e| RpcError::with(ErrorCode::InvalidParams, e.to_string()))?;
+            match v.kind.as_str() {
+                "ip" => check(
+                    v.value.parse::<std::net::IpAddr>().is_ok(),
+                    "value 는 주소 하나",
+                )?,
+                "app" => check(v.value.len() <= 1024, "value 는 1024바이트 이하")?,
+                "domain" => check(
+                    (1..=1024).contains(&v.value.len()),
+                    "value 는 1024바이트 이하",
+                )?,
+                _ => check(false, "kind 는 ip, domain 또는 app")?,
+            }
+        }
         Method::ConnectionsKill => {
             let v: ConnKillParams = serde_json::from_value(p.clone())
                 .map_err(|e| RpcError::with(ErrorCode::InvalidParams, e.to_string()))?;
@@ -813,6 +881,53 @@ pub fn validate_params(
         }
     }
     Ok(p)
+}
+
+/// threat.status
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ThreatStatusParams {
+    #[serde(default = "default_threat_limit")]
+    pub limit: i64,
+    /// 주소·프로그램 찾기(부분 일치). 막힌 적 없어도 주소를 그대로 적으면 목록에 올라 막는 중인지 나온다
+    #[serde(default)]
+    pub q: Option<String>,
+}
+fn default_threat_limit() -> i64 {
+    300
+}
+/// threat.set
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ThreatSetParams {
+    pub request_id: String,
+    #[serde(default)]
+    pub on: Option<bool>,
+    /// 서명 없는 프로그램 차단 켜기·끄기(목록 차단과 따로)
+    #[serde(default)]
+    pub apps: Option<bool>,
+    /// 도메인 차단 켜기·끄기. 이 PC 의 이름 풀이(DNS) 규칙을 바꾼다. 목록 차단이 켜져 있어야 켤 수 있다
+    #[serde(default)]
+    pub names: Option<bool>,
+    #[serde(default)]
+    pub feed: Option<String>,
+    #[serde(default)]
+    pub enabled: Option<bool>,
+}
+/// threat.key. `key` 가 없으면 지운다. 값이 기록에 찍히지 않게 Debug 를 두지 않는다
+#[derive(Clone, Serialize, Deserialize)]
+pub struct ThreatKeyParams {
+    pub request_id: String,
+    pub feed: String,
+    #[serde(default)]
+    pub key: Option<String>,
+}
+/// threat.release. `block` = 푼 것을 다시 막기
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ThreatReleaseParams {
+    pub request_id: String,
+    pub kind: String,
+    pub value: String,
+    #[serde(default)]
+    pub block: bool,
 }
 
 /// 알림 이름 (서버 → 클라이언트)

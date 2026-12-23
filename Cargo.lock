@@ -1053,6 +1053,7 @@ dependencies = [
  "sha2",
  "story",
  "thiserror",
+ "threat",
  "windows-sys 0.61.2",
 ]
 
@@ -1096,6 +1097,17 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.9",
+]
+
+[[package]]
+name = "threat"
+version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
 ]
 
 [[package]]

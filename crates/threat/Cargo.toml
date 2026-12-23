@@ -1,0 +1,13 @@
+[package]
+name = "threat"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+description = "차단 목록(피드): 받은 목록 읽기·검사·합치기·개별 풀기·갱신 시각. OS 와 통신은 만지지 않는다"
+
+[dependencies]
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+sha2.workspace = true

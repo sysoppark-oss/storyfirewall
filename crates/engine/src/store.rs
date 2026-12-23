@@ -30,6 +30,12 @@ CREATE TABLE IF NOT EXISTS wfp_filters (
   filter_id INTEGER PRIMARY KEY, policy_id INTEGER NOT NULL, version INTEGER NOT NULL,
   spec_json TEXT NOT NULL, expires_at INTEGER
 );
+-- 차단 목록(피드) 필터: 정책이 아니라 목록 묶음 하나 = 필터 하나. digest 는 그 묶음 내용의 지문
+CREATE TABLE IF NOT EXISTS threat_filters (
+  filter_id INTEGER PRIMARY KEY, filter_key TEXT, digest TEXT NOT NULL
+);
+-- 차단 목록 상태의 사본(켜짐·푼 항목, 마지막으로 건 주소): 목록 파일을 잃어도 이어서 막는다
+CREATE TABLE IF NOT EXISTS threat_mirror (key TEXT PRIMARY KEY, value BLOB NOT NULL);
 CREATE TABLE IF NOT EXISTS policy_history (
   id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, policy_id INTEGER NOT NULL, action TEXT NOT NULL, actor TEXT NOT NULL, result TEXT
 );
@@ -259,8 +265,13 @@ impl EngineStore {
         spec: &BlockSpec,
         expires_at: Option<i64>,
     ) -> Result<()> {
+        // 필터가 사라진 줄이 이 번호로 남아 있으면 덮지 않고 비켜 놓는다 — 다음 대조가 그 필터를 다시 건다
         tx.execute(
-            "INSERT OR REPLACE INTO wfp_filters(filter_id, policy_id, version, spec_json, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)",
+            "UPDATE wfp_filters SET filter_id = (SELECT min(0, min(filter_id)) - 1 FROM wfp_filters) WHERE filter_id = ?1",
+            [filter_id as i64],
+        )?;
+        tx.execute(
+            "INSERT INTO wfp_filters(filter_id, policy_id, version, spec_json, expires_at) VALUES (?1, ?2, ?3, ?4, ?5)",
             params![filter_id as i64, policy_id, version, serde_json::to_string(spec).unwrap(), expires_at],
         )?;
         Ok(())
@@ -291,6 +302,89 @@ impl EngineStore {
         let mut st = self.conn.prepare("SELECT filter_id, policy_id, version, spec_json, expires_at FROM wfp_filters WHERE policy_id = ?1 ORDER BY filter_id")?;
         let rows = st.query_map([policy_id], Self::row_to_filter)?;
         Ok(rows.filter_map(|r| r.ok()).collect())
+    }
+    /// 차단 목록 쪽 기록은 못 적어도 다음 대조가 바로잡는다 → DB 가 잠겨 있으면 엔진을 오래 세우지 않는다
+    fn quick<T>(&self, f: impl FnOnce() -> Result<T>) -> Result<T> {
+        let old = self.set_wait(250)?;
+        let r = f();
+        self.set_wait(old)?;
+        r
+    }
+    /// 잠긴 DB 를 기다리는 시간(밀리초)을 바꾸고 전 값을 돌려준다
+    pub fn set_wait(&self, ms: u64) -> Result<u64> {
+        let old: i64 = self
+            .conn
+            .query_row("PRAGMA busy_timeout", [], |r| r.get(0))?;
+        self.conn
+            .busy_timeout(std::time::Duration::from_millis(ms))?;
+        Ok(old.max(0) as u64)
+    }
+    /// 차단 목록 필터 (번호, 키, 지문)
+    pub fn threat_rows(&self) -> Result<Vec<(u64, Option<String>, String)>> {
+        let mut st = self
+            .conn
+            .prepare("SELECT filter_id, filter_key, digest FROM threat_filters")?;
+        let v = st
+            .query_map([], |r| {
+                Ok((r.get::<_, i64>(0)? as u64, r.get(1)?, r.get(2)?))
+            })?
+            .collect::<std::result::Result<_, _>>()?;
+        Ok(v)
+    }
+    /// 차단 목록 필터 기록을 통째로 바꾼다(한 트랜잭션)
+    pub fn set_threat_rows(&self, rows: &[(u64, Option<String>, String)]) -> Result<()> {
+        self.quick(|| {
+            let tx = self.conn.unchecked_transaction()?;
+            tx.execute("DELETE FROM threat_filters", [])?;
+            {
+                let mut st = tx.prepare(
+                    "INSERT INTO threat_filters(filter_id, filter_key, digest) VALUES (?1, ?2, ?3)",
+                )?;
+                for (id, k, d) in rows {
+                    st.execute(params![*id as i64, k, d])?;
+                }
+            }
+            tx.commit()?;
+            Ok(())
+        })
+    }
+    pub fn add_threat_rows(&self, rows: &[(u64, Option<String>, String)]) -> Result<()> {
+        self.quick(|| {
+        let tx = self.conn.unchecked_transaction()?;
+        for (id, k, d) in rows {
+            tx.execute(
+                "INSERT OR REPLACE INTO threat_filters(filter_id, filter_key, digest) VALUES (?1, ?2, ?3)",
+                params![*id as i64, k, d],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+        })
+    }
+    pub fn threat_mirror(&self) -> Result<Option<(Vec<u8>, Vec<u8>)>> {
+        let get = |k: &str| {
+            self.conn
+                .query_row("SELECT value FROM threat_mirror WHERE key = ?1", [k], |r| {
+                    r.get::<_, Vec<u8>>(0)
+                })
+                .optional()
+        };
+        Ok(get("state")?.zip(get("applied")?))
+    }
+    /// `applied` 가 없으면 상태만 바꾼다(주소가 그대로일 때 큰 사본을 다시 쓰지 않게)
+    pub fn set_threat_mirror(&self, state: &[u8], applied: Option<&[u8]>) -> Result<()> {
+        self.quick(|| {
+        let tx = self.conn.unchecked_transaction()?;
+        for (k, v) in [("state", Some(state)), ("applied", applied)] {
+                let Some(v) = v else { continue };
+            tx.execute(
+                "INSERT INTO threat_mirror(key, value) VALUES (?1, ?2) ON CONFLICT(key) DO UPDATE SET value = ?2",
+                params![k, v],
+            )?;
+        }
+        tx.commit()?;
+        Ok(())
+        })
     }
     pub fn all_filters(&self) -> Result<Vec<FilterRow>> {
         let mut st = self.conn.prepare("SELECT filter_id, policy_id, version, spec_json, expires_at FROM wfp_filters ORDER BY filter_id")?;
@@ -331,23 +425,43 @@ impl EngineStore {
         )?;
         Ok(())
     }
-    /// 키 → DB 의 필터 번호
-    pub fn filter_ids_by_key(&self) -> Result<std::collections::HashMap<String, u64>> {
-        let mut st = self.conn.prepare(
-            "SELECT filter_key, filter_id FROM wfp_filters WHERE filter_key IS NOT NULL",
-        )?;
-        let rows = st.query_map([], |r| {
-            Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)? as u64))
-        })?;
+    /// 정책 필터의 (번호, 키)
+    pub fn filter_keys(&self) -> Result<Vec<(u64, Option<String>)>> {
+        let mut st = self
+            .conn
+            .prepare("SELECT filter_id, filter_key FROM wfp_filters")?;
+        let rows = st.query_map([], |r| Ok((r.get::<_, i64>(0)? as u64, r.get(1)?)))?;
         Ok(rows.collect::<std::result::Result<_, _>>()?)
     }
-    /// 같은 필터(같은 키)의 번호가 바뀌었을 때 DB 번호만 고친다
-    pub fn renumber_filter(&self, old: u64, new: u64) -> Result<()> {
-        self.conn.execute(
-            "UPDATE wfp_filters SET filter_id = ?2 WHERE filter_id = ?1",
-            params![old as i64, new as i64],
+    /// 번호를 (옛것 → 새것) 한꺼번에 바꾼다. 새것이 없으면 살아 있을 수 없는 번호(음수)로 비켜 놓는다. 새 번호가 다른 줄의
+    /// 번호와 겹칠 수 있어 모두 비켜 놓은 다음 한 트랜잭션으로 옮긴다. 돌려주는 값 = 실제로 옮긴 (옛 번호, 지금 번호)
+    pub fn renumber_filters(&self, moves: &[(u64, Option<u64>)]) -> Result<Vec<(u64, u64)>> {
+        let tx = self.conn.unchecked_transaction()?;
+        let mut low: i64 = tx.query_row(
+            "SELECT min(0, coalesce(min(filter_id), 0)) FROM wfp_filters",
+            [],
+            |r| r.get(0),
         )?;
-        Ok(())
+        let mut out = Vec::new();
+        {
+            let mut st =
+                tx.prepare("UPDATE wfp_filters SET filter_id = ?2 WHERE filter_id = ?1")?;
+            for (old, _) in moves {
+                low -= 1;
+                st.execute(params![*old as i64, low])?;
+                out.push((*old, low as u64));
+            }
+            for (o, (_, new)) in out.iter_mut().zip(moves) {
+                let Some(new) = new else { continue };
+                // 그 번호에 남아 있던 줄은 필터가 사라진 줄이다
+                low -= 1;
+                st.execute(params![*new as i64, low])?;
+                st.execute(params![o.1 as i64, *new as i64])?;
+                o.1 = *new;
+            }
+        }
+        tx.commit()?;
+        Ok(out)
     }
 
     pub fn delete_filters(&self, ids: &[u64]) -> Result<()> {

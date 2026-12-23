@@ -49,7 +49,7 @@ mod real {
     pub const SERVICE_NAME: &str = "StoryFirewall";
     const DISPLAY: &str = "Story Firewall";
     const DESCRIPTION: &str =
-        "이야기형 연결 분석 방화벽: 연결 수집·판정·정책 적용 (로컬 처리, 외부 전송 없음)";
+        "이야기형 연결 분석 방화벽: 연결 수집·판정·정책 적용 (로컬 처리, 외부 전송 없음. 차단 목록을 켜면 목록만 받음)";
     /// 자기 보호: 이 이미지들은 정책으로 막을 수 없다 (가드)
     const PROTECTED: &[&str] = &["story-firewall-svc.exe", "story-firewall-ui.exe"];
     /// 판정 주기
@@ -127,6 +127,9 @@ mod real {
         log: Log,
     }
     impl Parts for Product {
+        fn threat_db(&self) -> Option<PathBuf> {
+            Some(self.dir.join("threat.db"))
+        }
         #[allow(clippy::type_complexity)]
         fn build(
             self: Box<Self>,
@@ -183,6 +186,8 @@ mod real {
 
     /// 서비스 본체. `events` 가 Stop/Shutdown 을 주거나 끊기면 끝난다.
     fn body(events: Receiver<ServiceEvent>, opts: Opts) {
+        // 지난번에 비정상으로 끝나 남은 이름 풀이 규칙부터 지운다(아래에서 일찍 끝나도 남지 않게)
+        let _ = svc::win::nrpt::clear();
         // ① 데이터 폴더
         let (base, persist) = match &opts.data_base {
             Some(b) => (b.clone(), false),
@@ -372,17 +377,37 @@ mod real {
             let db = dir.join("graph.db").to_string_lossy().into_owned();
             let log2 = log.clone();
             let recent = rt.blocked_recent.clone();
+            let tdb = dir.join("threat.db");
             // 필터 번호 → 이름·공급자: 집계 스레드 안에서 WFP 세션을 열어 쓴다(열지 못하면 정보 없이 기록만)
             let resolver: svc::blocked::ResolverFactory = Box::new(|| {
-                let eng = policy::wfp::Engine::open().ok();
-                Box::new(move |id| eng.as_ref().and_then(|e| e.filter_info(id)))
+                let mut eng = policy::wfp::Engine::open().ok();
+                Box::new(move |id| {
+                    if let Some(Ok(r)) = eng.as_ref().map(|e| e.find_filter(id)) {
+                        return Ok(r);
+                    }
+                    // 열지 못했거나 BFE 가 다시 시작해 죽은 세션: 새로 열어 한 번 더
+                    eng = policy::wfp::Engine::open().ok();
+                    match &eng {
+                        Some(e) => e.find_filter(id).map_err(|e| e.to_string()),
+                        None => Err("WFP 세션을 열지 못함".into()),
+                    }
+                })
             });
             std::thread::spawn(move || {
-                svc::blocked::run(rx, lost, ours, recent, resolver, db, move |s| log2.w(s))
+                svc::blocked::run(rx, lost, ours, recent, resolver, db, Some(tdb), move |s| {
+                    log2.w(s)
+                })
             });
             let log3 = log.clone();
             std::thread::spawn(move || {
-                // 구독용 엔진 세션은 이 스레드가 평생 들고 있는다(끊기면 1분 뒤 다시 연다)
+                // 구독용 엔진 세션은 이 스레드가 들고 있는다. BFE 가 다시 시작해 끊기면 다시 연다
+                let unix_now = || {
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map(|d| d.as_secs() as i64)
+                        .unwrap_or(0)
+                };
+                let mut since = unix_now() - 86_400;
                 loop {
                     match policy::wfp::Engine::open() {
                         Ok(mut eng) => {
@@ -408,14 +433,7 @@ mod real {
                                 Ok(()) => {
                                     log3.w("blocked: WFP 차단 사건 구독 시작");
                                     // 차단 기록: 서비스가 꺼져 있던 동안 것도 보이게 BFE 기록의 최근 하루(최대 200건)를 되읽는다(시간대 집계에는 넣지 않음)
-                                    let since = svc::runtime::unix_to_filetime(
-                                        std::time::SystemTime::now()
-                                            .duration_since(std::time::UNIX_EPOCH)
-                                            .map(|d| d.as_secs() as i64)
-                                            .unwrap_or(0)
-                                            - 86_400,
-                                    );
-                                    match eng.drops_since(since) {
+                                    match eng.drops_since(svc::runtime::unix_to_filetime(since)) {
                                         Ok(xs) => {
                                             let n = xs.len();
                                             for d in xs {
@@ -425,9 +443,13 @@ mod real {
                                         }
                                         Err(e) => log3.w(format!("blocked: backfill failed {e}")),
                                     }
-                                    loop {
-                                        std::thread::sleep(Duration::from_secs(3600));
+                                    // 끊겼으면 살아 있던 때 뒤의 것부터 이어 읽는다
+                                    while eng.alive() {
+                                        since = unix_now();
+                                        std::thread::sleep(Duration::from_secs(60));
                                     }
+                                    log3.w("blocked: WFP 세션이 끊겨 다시 구독");
+                                    continue;
                                 }
                                 Err(e) => log3.w(format!("blocked: subscribe failed {e}")),
                             }
@@ -435,6 +457,60 @@ mod real {
                         Err(e) => log3.w(format!("blocked: engine open failed {e}")),
                     }
                     std::thread::sleep(Duration::from_secs(60));
+                }
+            });
+        }
+        // 도메인 차단: 켜져 있을 때만 DNS 를 듣고 이름 풀이 규칙을 건다. 멈출 때 규칙을 지우는지 기다린다
+        let dns_stop = Arc::new(AtomicBool::new(false));
+        let dns = {
+            let (g, d, s, log) = (rt.names.clone(), dir.clone(), dns_stop.clone(), log.clone());
+            std::thread::Builder::new()
+                .name("dns-gate".into())
+                .spawn(move || svc::win::nrpt::run(g, d, s, move |m| log.w(m)))
+                .inspect_err(|e| {
+                    rt.names
+                        .set_dead(&format!("도메인 차단 장치를 시작하지 못했습니다: {e}"))
+                })
+                .ok()
+        };
+        // 차단 목록: 엔진에 "지금 받을 것"을 묻고(꺼져 있으면 없음) 받아서 돌려준다. 엔진은 받는 동안 기다리지 않는다
+        {
+            let tx = rt.tx.clone();
+            let log = log.clone();
+            std::thread::spawn(move || loop {
+                std::thread::sleep(Duration::from_secs(15));
+                let (rtx, rrx) = mpsc::channel();
+                if tx.send(Command::ThreatDue(rtx)).is_err() {
+                    break;
+                }
+                let Ok(jobs) = rrx.recv() else { break };
+                for j in jobs {
+                    // 아주 천천히 답하는 서버 하나가 다른 목록까지 멈추지 않게 따로 받고 정한 시간만 기다린다
+                    let (gtx, grx) = mpsc::channel();
+                    std::thread::spawn(move || {
+                        let _ = gtx.send(svc::win::fetch::get(&j.url, j.etag.as_deref()));
+                    });
+                    let got = grx
+                        .recv_timeout(Duration::from_secs(180))
+                        .unwrap_or_else(|_| threat::store::Fetched::Failed("시간 초과".into()));
+                    log.w(format!(
+                        "threat: {} {}",
+                        j.id,
+                        match &got {
+                            threat::store::Fetched::Body { bytes, .. } =>
+                                format!("받음 {}바이트", bytes.len()),
+                            threat::store::Fetched::NotModified => "바뀐 것 없음".into(),
+                            threat::store::Fetched::Failed(e) => format!("실패 {e}"),
+                        }
+                    ));
+                    let done = Command::ThreatFetched {
+                        id: j.id,
+                        got,
+                        key_seq: j.key_seq,
+                    };
+                    if tx.send(done).is_err() {
+                        return;
+                    }
                 }
             });
         }
@@ -583,6 +659,10 @@ mod real {
         // ⑧ 정리: 공개 이름 → 판정 타이머 → 수집 세션 → 엔진
         pipe_name::unpublish();
         stop.store(true, Ordering::SeqCst);
+        dns_stop.store(true, Ordering::SeqCst);
+        if let Some(t) = dns {
+            let _ = t.join();
+        }
         if let Some(s) = session {
             match s.stop() {
                 Ok(r) => log.w(format!(
@@ -1090,10 +1170,17 @@ mod real {
                     Ok(()) => println!("uninstall: service removed"),
                     Err(e) => println!("uninstall: {e}"),
                 }
+                // 서비스가 비정상으로 끝나 규칙이 남았어도 여기서 지운다
+                match svc::win::nrpt::clear() {
+                    Ok(n) => println!("uninstall: dns rule removed={n}"),
+                    Err(e) => println!("uninstall: dns rule {e}"),
+                }
                 match policy::wfp::Engine::open().and_then(|e| e.remove_all()) {
                     Ok(n) => println!("uninstall: wfp filters removed={n}"),
                     Err(e) => println!("uninstall: wfp cleanup failed {e}"),
                 }
+                // 서비스가 늦게 멈추며 다시 걸었을 수 있어 한 번 더 지운다
+                let _ = svc::win::nrpt::clear();
                 pipe_name::unpublish();
                 // 데이터 폴더는 기본으로 남긴다(사용자 기록). `--purge-data`(제거 때 사용자가 "지우기"를 고름)면 검사한 뒤 지운다
                 if args.iter().any(|a| a == "--purge-data") {

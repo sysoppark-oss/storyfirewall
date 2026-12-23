@@ -555,6 +555,18 @@ fn summarize(
                 ));
             }
         }
+        Method::ThreatKey => {
+            let v: ThreatKeyParams = from(p)?;
+            l.extend(crate::threat::summary_key(world, &v)?);
+        }
+        Method::ThreatSet => {
+            let v: ThreatSetParams = from(p)?;
+            l.extend(crate::threat::summary_set(world, &v)?);
+        }
+        Method::ThreatRelease => {
+            let v: ThreatReleaseParams = from(p)?;
+            l.extend(crate::threat::summary_release(world, &v)?);
+        }
         Method::StoryTriageSet => {
             let v: TriageSetParams = from(p)?;
             let label = world
@@ -1375,6 +1387,25 @@ fn handle(
             };
             j(v)
         }
+        Method::ThreatStatus => {
+            let v: ThreatStatusParams = from(&p)?;
+            crate::threat::status(world, v.limit, v.q.as_deref())
+        }
+        Method::ThreatKey => {
+            let v: ThreatKeyParams = from(&p)?;
+            crate::threat::set_key(world, &v)?;
+            j(serde_json::json!({ "ok": true }))
+        }
+        Method::ThreatSet => {
+            let v: ThreatSetParams = from(&p)?;
+            crate::threat::set(world, &v)?;
+            j(serde_json::json!({ "ok": true }))
+        }
+        Method::ThreatRelease => {
+            let v: ThreatReleaseParams = from(&p)?;
+            let (value, blocked) = crate::threat::release(world, &v, &actor(caller))?;
+            j(serde_json::json!({ "ok": true, "value": value, "blocked": blocked }))
+        }
         Method::RetentionGet => {
             // 27차: 실제로 적용되는 정책(설정 + 기본값)과 마지막 정리 결과
             let mut v = serde_json::to_value(crate::runtime::retention_policy(world)).unwrap();
@@ -1502,6 +1533,8 @@ fn handle(
                 .changes
                 .get(&v.change_id, now)
                 .ok_or_else(|| crate::change::not_found(&v.change_id))?;
+            // 끝난 변경의 내용(개인 키가 있을 수 있다)은 더 들고 있지 않는다
+            s.params = serde_json::Value::Null;
             match out {
                 Ok(result) => {
                     s.state = crate::change::ChangeState::Done {
@@ -2373,6 +2406,9 @@ fn find_open_conn(
 /// 우리 공급자 키인데 목록에 없으면 ours_unknown(해제한 정책의 옛 기록이거나 키를 쓴 다른 필터)
 pub fn rule_kind(info: Option<&policy::FilterInfo>, ours_at: bool) -> &'static str {
     if ours_at {
+        if info.is_some_and(crate::blocked::is_threat) {
+            return "threat";
+        }
         return "ours";
     }
     let Some(i) = info else {
