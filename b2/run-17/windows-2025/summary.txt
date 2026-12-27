@@ -1,0 +1,11 @@
+﻿b2 run 20261227-224022
+commit=5f2442d
+os=Microsoft Windows Server 2025 Datacenter build=26100
+ram_gb=16 free_gb=13.2
+cpu=AMD EPYC 9V74 80-Core Processor                
+sysmon=15.31.0.0
+seconds=90 scenario=True
+window_utc=2026-12-27 22:41:38.988 .. 2026-12-27 22:42:55.512
+sysmon_events_exported=321
+collector_exit=0
+mem_free_mb_start=13517 mem_free_mb_end=13550 collector_ws_max_mb=37 product_svc_ws_mb=-

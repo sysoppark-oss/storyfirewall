@@ -1,0 +1,14 @@
+B2 누락률 — 구간 2026-12-27 22:41:38.988Z ~ 2026-12-27 22:42:55.512Z (허용치 10000ms)
+sysmon_lines=321 sysmon_bad=0 sysmon_keyed=315 ours_keyed=480 sysmon_etw_offset_ms=0
+category               sysmon  matched   missed     miss%  ours_only  by_offset  boundary
+dns(22)                    55       55        0     0.00%          0          0         0
+network_in(3)               5        5        0     0.00%          0          0         0
+network_out(3)            101       95        6     5.94%          1          0         0
+process_start(1)           50       50        0     0.00%          0          0         0
+process_stop(5)            53       53        0     0.00%          0          0         0
+missed[network_out(3)] 2026-12-27 22:41:48.573Z Net { pid: 1184, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-27 22:41:45.541Z Net { pid: 1184, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-27 22:41:45.541Z Net { pid: 1184, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-27 22:41:45.541Z Net { pid: 1184, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-27 22:41:40.399Z Net { pid: 1184, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
+missed[network_out(3)] 2026-12-27 22:41:40.399Z Net { pid: 1184, proto: "udp", dir: "out", addr: "168.63.129.16", port: 53 } img=C:\Windows\System32\svchost.exe
