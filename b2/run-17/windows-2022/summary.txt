@@ -1,0 +1,11 @@
+﻿b2 run 20261227-224029
+commit=5f2442d
+os=Microsoft Windows Server 2022 Datacenter build=20348
+ram_gb=16 free_gb=13.6
+cpu=AMD EPYC 7763 64-Core Processor                
+sysmon=15.31.0.0
+seconds=90 scenario=True
+window_utc=2026-12-27 22:41:58.584 .. 2026-12-27 22:43:14.673
+sysmon_events_exported=285
+collector_exit=0
+mem_free_mb_start=13733 mem_free_mb_end=13897 collector_ws_max_mb=33 product_svc_ws_mb=-
